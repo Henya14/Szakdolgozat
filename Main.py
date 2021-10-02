@@ -71,9 +71,9 @@ class Heart_BBox_Model():
             for mini_batch_num, data in enumerate(self.train_data_loader):
                 start = time.time()
                 #bounding_boxes = normalise_bbox(data["boundingbox"])
-                bounding_boxes = (data["boundingbox"] : tor)
-
-                images = data["image"]
+                bounding_boxes = (data["boundingbox"]).to(self.device)
+            
+                images = (data["image"]).to(self.device)
                 self.optimizer.zero_grad()
                 Y_pred = self.model(images)
 
