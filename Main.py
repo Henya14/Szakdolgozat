@@ -5,7 +5,7 @@ from torch.nn.modules.activation import ReLU
 import os
 import numpy as np
 import json
-from matplotlib import pyplot as plt, patches
+from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
@@ -17,7 +17,7 @@ import Constants
 
 def display_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num):
     number_of_images = images.size()[0]
-    rows = int(number_of_images / 4)
+    rows = max(int(number_of_images / 4), 1)
     cols = int(number_of_images / (rows)) + 1
     print(cols, rows)
 
@@ -35,7 +35,8 @@ def display_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: T
                                        height=coco_pred_bbox[3], edgecolor="r", facecolor='none'))
     #figure = plt.gcf()
     #figure.set_size_inches(8, 6)
-    plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
+    #plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
+    plt.savefig(f'output/output.png', dpi = 200)
     plt.close()
 
 
@@ -43,19 +44,22 @@ class Heart_BBox_Model():
     def __init__(self) -> None:
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu")
-        self.batch_size = 5
-        self.total_num_of_epochs = 5
+        self.batch_size = 1
+        self.total_num_of_epochs = 2
         self.learning_rate = 0.0001
         self.model = Custom_VGG_16().to(self.device)
         self.loss_function = nn.MSELoss()
-        self.optimizer = torch.optim.Adam(
-            self.model.parameters(), lr=self.learning_rate)
+        self.optimizer = torch.optim.SGD(
+            self.model.parameters(), lr=self.learning_rate, momentum=0.9)
         self.init_training_data()
 
     def init_training_data(self):
-        self.train_dataset, self.dev_dataset, selftest_dataset = init_stacom2019_datasets()
+        self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
+
         self.train_data_loader = DataLoader(
             self.train_dataset, batch_size=self.batch_size, shuffle=True)
+        self.dev_data_loader = DataLoader(
+            self.dev_dataset, batch_size=self.batch_size, shuffle=True)
 
 #    def accuracy(self, Y_pred, Y):
 #        iou_sum = 0
@@ -67,7 +71,7 @@ class Heart_BBox_Model():
 
     def train(self):
         for epoch_num in range(self.total_num_of_epochs):
-            for mini_batch_num, data in enumerate(self.train_data_loader):
+            for mini_batch_num, data in enumerate(self.dev_data_loader):
                 start = time.time()
                 #bounding_boxes = normalise_bbox(data["boundingbox"])
                 bounding_boxes = (data["boundingbox"]).to(self.device)
@@ -79,21 +83,23 @@ class Heart_BBox_Model():
                 loss = self.loss_function(Y_pred, bounding_boxes)
                 loss.backward()
                 self.optimizer.step()
-                if mini_batch_num % 2 == 0:
+                if mini_batch_num % 10 == 0:
                     with torch.no_grad():
                         print("pred", Y_pred)
                         display_bounding_boxes(
-                            Y_pred, bounding_boxes, images, epoch_num=epoch_num)
+                            Y_pred.to("cpu"), bounding_boxes.to("cpu"), images.to("cpu"), epoch_num=epoch_num+1)
                         end = time.time()
                         elapsed_minutes = (end - start) / 60
                         total_mini_batches = int(
                             len(self.train_dataset)/self.batch_size) + 1
-                        approx_remaining_time = elapsed_minutes * (max((self.total_num_of_epochs - (
-                            epoch_num + 1)), 1) * (self.batch_size * total_mini_batches) - (mini_batch_num))
+                        approx_remaining_time = elapsed_minutes * max((self.total_num_of_epochs - (
+                            epoch_num + 1)), 1) * ((self.batch_size * total_mini_batches) - (mini_batch_num))
                         print(
-                            f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{int(len(self.train_dataset)/self.batch_size)+1}')
+                            f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{int(len(self.train_dataset)/self.batch_size)+1}')
 
-
+        print(self.model.to("cpu")(self.dev_dataset[0]["image"].reshape(1, 1, 266,266)))
 model = Heart_BBox_Model()
 
-model.train()
+m = model.train()
+
+m()
