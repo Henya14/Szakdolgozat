@@ -1,4 +1,3 @@
-from operator import mod
 from numpy.lib.function_base import select
 import torch
 from torch.functional import Tensor
