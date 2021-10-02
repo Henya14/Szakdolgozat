@@ -1,0 +1,60 @@
+import albumentations as alb
+from torch.utils.data import Dataset
+from Datasources import Datasource
+import Constants
+import os
+import numpy as np
+import json
+from BoundingBoxConverters import convert_bbox_to_coco, convert_coco_to_yolo
+import torch
+
+
+class MRIDataset(Dataset):
+    def __init__(self, type: Datasource, patient_numbers: np.ndarray):
+        self.type = type
+        self.data_directory = Constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else Constants.MICCAI2017_DATA_DIRECTORY
+        self.patient_data = self.load_patient_data(patient_numbers)
+        self.transform = alb.Compose([
+            alb.RandomRotate90(),
+            alb.RandomScale(),
+            alb.RandomResizedCrop(Constants.NN_IMAGE_INPUT_HEIGHT,
+                                  Constants.NN_IMAGE_INPUT_HEIGHT, p=0.9),
+            alb.Resize(Constants.NN_IMAGE_INPUT_HEIGHT, Constants.NN_IMAGE_INPUT_WIDTH)
+        ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
+
+    def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
+        patient_data = []
+        bounding_box_files = [f for f in os.listdir(self.data_directory) if os.path.isfile(
+            os.path.join(self.data_directory, f)) if f.find("boundingbox") != -1]
+        bounding_box_files = list(filter(lambda f: self.get_patient_number_from_file_name(
+            f) in patient_numbers, bounding_box_files))
+        for bf in bounding_box_files:
+            file = open(os.path.join(self.data_directory, bf), "r")
+            data = json.load(file)
+            patient_data.append(data)
+            file.close()
+        return patient_data
+
+    def __len__(self):
+        return len(self.patient_data)
+
+    def __getitem__(self, index):
+        boundingbox = self.patient_data[index]
+        image_file = open(boundingbox["image_location"], "r")
+        image = np.array(json.load(image_file)) / 255
+        image_file.close()
+
+        coco_bboxes = [convert_bbox_to_coco(boundingbox)]
+        transform_result = self.transform(image=image, bboxes=coco_bboxes)
+        while len(transform_result["bboxes"]) < 1:
+            transform_result = self.transform(image=image, bboxes=coco_bboxes)
+
+        bbox = transform_result["bboxes"][0]
+        image = torch.from_numpy(transform_result["image"]).float()
+        image = image.reshape(
+            (-1,Constants.NN_IMAGE_INPUT_HEIGHT, Constants.NN_IMAGE_INPUT_WIDTH))
+        boundingbox = torch.tensor(convert_coco_to_yolo(bbox)).float()
+        return {"boundingbox": boundingbox, "image": image}
+
+    def get_patient_number_from_file_name(self, file_name: str) -> int:
+        return int((file_name.split("_")[0]).split("patient")[1])
