@@ -1,7 +1,5 @@
-from numpy.lib.function_base import select
 import torch
 from torch.functional import Tensor
-from torch.nn.modules.activation import ReLU
 import os
 import numpy as np
 from matplotlib import pyplot as plt, patches
@@ -87,7 +85,7 @@ class Heart_BBox_Model():
         start = time.time()
         # self.load_checkpoint(self.get_checkpoint_file_name(2))
         for epoch_num in range(self.total_num_of_epochs):
-            if (epoch_num + 1) % 2 == 0:
+            if (epoch_num + 1) % self.save_interval == 0:
                 self.checkpoint(epoch_num + 1)
             for mini_batch_num, data in enumerate(self.train_data_loader):
                 #bounding_boxes = normalise_bbox(data["boundingbox"])
