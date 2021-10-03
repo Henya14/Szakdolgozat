@@ -52,7 +52,9 @@ class Heart_BBox_Model():
         self.optimizer = torch.optim.SGD(
             self.model.parameters(), lr=self.learning_rate, momentum=0.9)
         self.print_interval = 100
+        self.save_interval = 10
         self.init_training_data()
+        self.model_save_dir = "model\\" 
         
     def init_training_data(self):
         self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
@@ -71,11 +73,15 @@ class Heart_BBox_Model():
 #        return (iou_sum / num_of_samples) * 100
 
     def train(self):
+        if(not os.path.exists(self.model_save_dir)):
+            os.mkdir(self.model_save_dir)
         mini_batches_per_step = int(
                             len(self.train_dataset)/self.batch_size) + 1
+        start = time.time()
         for epoch_num in range(self.total_num_of_epochs):
-            for mini_batch_num, data in enumerate(self.dev_data_loader):
-                start = time.time()
+            if (epoch_num + 1) % self.save_interval == 0:
+                torch.save(self.model.state_dict(), os.path.join(self.model_save_dir, f'epoch{str(epoch_num).zfill(5)}.pt'))
+            for mini_batch_num, data in enumerate(self.train_data_loader):
                 #bounding_boxes = normalise_bbox(data["boundingbox"])
                 bounding_boxes = (data["boundingbox"]).to(self.device)
             
@@ -98,11 +104,11 @@ class Heart_BBox_Model():
                         remaining_steps = remaining_epochs * mini_batches_per_step - mini_batch_num
                         approx_remaining_time = time_to_complete_1step * remaining_steps
                         print(
-                            f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{total_mini_batches}')
+                            f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{mini_batches_per_step}')
+                        start = time.time()
 
         print(self.model.to("cpu")(self.dev_dataset[0]["image"].reshape(1, 1, 266,266)))
 model = Heart_BBox_Model()
 
 m = model.train()
 
-m()
