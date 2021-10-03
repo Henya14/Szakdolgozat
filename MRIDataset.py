@@ -40,7 +40,7 @@ class MRIDataset(Dataset):
 
     def __getitem__(self, index):
         boundingbox = self.patient_data[index]
-        image_file = open(boundingbox["image_location"], "r")
+        image_file = open(os.path.join(*boundingbox["image_location"].split("\\")), "r")
         image = np.array(json.load(image_file)) / 255
         image_file.close()
 
