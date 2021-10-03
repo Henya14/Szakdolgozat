@@ -57,7 +57,7 @@ class Heart_BBox_Model():
             self.model.parameters(), lr=self.learning_rate, momentum=0.9)
         self.print_interval = 100
         self.save_interval = 10
-        self.model_save_dir = "model\\"
+        self.model_save_dir = "model"
         self.train_end_save_file_name = "end_of_training_model.pt"
         self.init_training_data()
 
