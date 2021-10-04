@@ -12,6 +12,7 @@ from Custom_VGG_16 import Custom_VGG_16
 import Constants
 import logging
 from Bounding_Box_Utils import make_point_closer_to_the_origin_the_first_one
+from Bounding_Box_Utils import intersection_over_union
 
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
@@ -70,6 +71,7 @@ class Heart_BBox_Model():
         self.save_interval = 100
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
+        self.losses = []
         self.init_training_data()
 
     def init_training_data(self):
@@ -122,8 +124,9 @@ class Heart_BBox_Model():
                 elapsed_minutes = (end - start) / 60
                 remaining_epochs = self.total_num_of_epochs - epoch_num - 1
                 approx_remaining_time = elapsed_minutes * remaining_epochs
+                self.losses.append(loss.item())
                 log.error(
-                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{mini_batches_per_step}')
+                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs}')
 
         self.save(self.train_end_save_file_name)
         self.checkpoint("final", loss.item())
@@ -156,9 +159,28 @@ class Heart_BBox_Model():
         self.model.eval()
 
     def dev_set_accuracy(self):
-        return 0
+        total_IOU_value = 0
+        for mini_batch_num, data in enumerate(self.dev_data_loader):
+                bounding_boxes = (data["boundingbox"]).to(self.device)
+                images = (data["image"]).to(self.device)
+                Y_pred = self.model(images)
+
+                for i in len(bounding_boxes):
+                    total_IOU_value += intersection_over_union(bounding_boxes.to("cpu")[i], Y_pred[i])
+        
+        return (total_IOU_value / len(self.dev_dataset))* 100
+        
+    def get_losses(self):
+        return self.losses
 
 
 model = Heart_BBox_Model("First")
 
 model.train()
+
+
+plt.plot(model.losses)
+plt.xlabel("epochs")
+plt.ylabel("Loss")
+plt.show()
+plt.close()
