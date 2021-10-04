@@ -17,7 +17,7 @@ class MRIDataset(Dataset):
         self.transform = alb.Compose([
             alb.RandomRotate90(),
             alb.RandomScale(),
-            alb.RandomResizedCrop(Constants.NN_IMAGE_INPUT_HEIGHT,
+            alb.RandomSizedBBoxSafeCrop(Constants.NN_IMAGE_INPUT_HEIGHT,
                                   Constants.NN_IMAGE_INPUT_HEIGHT, p=0.9),
             alb.Resize(Constants.NN_IMAGE_INPUT_HEIGHT, Constants.NN_IMAGE_INPUT_WIDTH)
         ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
@@ -46,8 +46,8 @@ class MRIDataset(Dataset):
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
         transform_result = self.transform(image=image, bboxes=coco_bboxes)
-        while len(transform_result["bboxes"]) < 1:
-            transform_result = self.transform(image=image, bboxes=coco_bboxes)
+      
+        transform_result = self.transform(image=image, bboxes=coco_bboxes)
 
         bbox = transform_result["bboxes"][0]
         image = torch.from_numpy(transform_result["image"]).float()
