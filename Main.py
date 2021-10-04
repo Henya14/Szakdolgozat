@@ -95,13 +95,14 @@ class Heart_BBox_Model():
         if(not os.path.exists(self.model_save_dir)):
             os.mkdir(self.model_save_dir)
 
-        start = time.time()
+        
         Y_pred = None
         bounding_boxes = None
         images = None
         loss = None
         # self.load_checkpoint(self.get_checkpoint_file_name(2))
         for epoch_num in range(self.total_num_of_epochs):
+            start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
                 bounding_boxes = (data["boundingbox"]).to(self.device)
 
@@ -119,13 +120,14 @@ class Heart_BBox_Model():
                     dev_set_accuracy = self.get_dev_set_accuracy()
                     self.checkpoint(epoch_num + 1, loss.item(),
                                     dev_set_accuracy)
+                if(epoch_num + 1) % 10 == 0:
+                    save_bounding_boxes(
+                        pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
+                
                 last_batch_accuracy = self.calculate_accuracy(
                     Y_pred.to("cpu"), bounding_boxes.to("cpu"))
                 log.error(f'predicted boxes {Y_pred}')
 
-                if(epoch_num + 1) % 10 == 0:
-                    save_bounding_boxes(
-                        pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
 
                 end = time.time()
                 elapsed_minutes = (end - start) / 60
@@ -196,7 +198,7 @@ model = Heart_BBox_Model("First")
 model.train()
 
 
-plt.plot(model.losses)
+plt.plot(model.get_losses())
 plt.xlabel("epochs")
 plt.ylabel("Loss")
 plt.savefig(f'final_losses.png', dpi=200)
