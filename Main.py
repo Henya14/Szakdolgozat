@@ -58,7 +58,7 @@ class Heart_BBox_Model():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu")
         self.batch_size = 10
-        self.total_num_of_epochs = 1000
+        self.total_num_of_epochs = 2400
         self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = Custom_VGG_16().to(self.device)
@@ -114,22 +114,30 @@ class Heart_BBox_Model():
                 self.optimizer.step()
 
             with torch.no_grad():
+                dev_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
-                    self.checkpoint(epoch_num + 1, loss.item())
-                    accuracy = self.dev_set_accuracy()
-                log.error(f'pred {Y_pred}')
-                save_bounding_boxes(
-                    pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
+                    dev_set_accuracy = self.get_dev_set_accuracy()
+                    self.checkpoint(epoch_num + 1, loss.item(),
+                                    dev_set_accuracy)
+                last_batch_accuracy = self.calculate_accuracy(
+                    Y_pred.to("cpu"), bounding_boxes.to("cpu"))
+                log.error(f'predicted boxes {Y_pred}')
+
+                if(epoch_num + 1) % 10 == 0:
+                    save_bounding_boxes(
+                        pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
+
                 end = time.time()
                 elapsed_minutes = (end - start) / 60
                 remaining_epochs = self.total_num_of_epochs - epoch_num - 1
                 approx_remaining_time = elapsed_minutes * remaining_epochs
                 self.losses.append(loss.item())
                 log.error(
-                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs}')
+                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} {f"dev set accuracy: {dev_set_accuracy:.2f}" if dev_set_accuracy else ""}')
 
         self.save(self.train_end_save_file_name)
-        self.checkpoint("final", loss.item())
+        self.checkpoint("final", loss.item(),
+                        dev_set_accuracy=self.get_dev_set_accuracy())
         log.error("Training ended")
 
     def save(self, file_name):
@@ -141,10 +149,11 @@ class Heart_BBox_Model():
             os.path.join(self.model_save_dir, file_name)))
         self.model.eval()
 
-    def checkpoint(self, epoch, loss):
+    def checkpoint(self, epoch, loss, dev_set_accuracy=None):
         torch.save({
             "epoch": epoch,
             "loss": loss,
+            "dev_set_accuracy": dev_set_accuracy,
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict()
         }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch)))
@@ -158,18 +167,26 @@ class Heart_BBox_Model():
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         self.model.eval()
 
-    def dev_set_accuracy(self):
-        total_IOU_value = 0
+    def get_dev_set_accuracy(self):
+        total_IOU_percent = 0
         for mini_batch_num, data in enumerate(self.dev_data_loader):
-                bounding_boxes = (data["boundingbox"]).to(self.device)
-                images = (data["image"]).to(self.device)
-                Y_pred = self.model(images)
+            bounding_boxes = (data["boundingbox"]).to(self.device)
+            images = (data["image"]).to(self.device)
+            Y_pred = self.model(images)
+            for i in range(bounding_boxes.size()[0]):
+                total_IOU_percent += self.calculate_accuracy(
+                    Y_pred.to("cpu")[i], bounding_boxes.to("cpu")[i])
+        return total_IOU_percent
 
-                for i in len(bounding_boxes):
-                    total_IOU_value += intersection_over_union(bounding_boxes.to("cpu")[i], Y_pred[i])
-        
-        return (total_IOU_value / len(self.dev_dataset))* 100
-        
+        return (total_IOU_percent / len(self.dev_dataset)) * 100
+
+    def calculate_accuracy(self, predicted_bboxes, actual_bboxes):
+        total_IOU_value = 0
+        for i in range(actual_bboxes.size()[0]):
+            total_IOU_value += intersection_over_union(
+                predicted_bboxes.to("cpu")[i], actual_bboxes[i])
+        return (total_IOU_value / len(self.dev_dataset)) * 100
+
     def get_losses(self):
         return self.losses
 
@@ -182,5 +199,5 @@ model.train()
 plt.plot(model.losses)
 plt.xlabel("epochs")
 plt.ylabel("Loss")
-plt.show()
+plt.savefig(f'final_losses.png', dpi=200)
 plt.close()
