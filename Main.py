@@ -2,7 +2,7 @@ import torch
 from torch.functional import Tensor
 import os
 import numpy as np
-from matplotlib import pyplot as plt, patches
+from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
@@ -11,14 +11,15 @@ from BoundingBoxConverters import convert_yolo_to_coco
 from Custom_VGG_16 import Custom_VGG_16
 import Constants
 import logging
+from Bounding_Box_Utils import make_point_closer_to_the_origin_the_first_one
 
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
 log = logging.getLogger(__name__)
 
 
-def display_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num):
-    save_dir = "output/"
+def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num, loss, id):
+    save_dir = "output"
     number_of_images = images.size()[0]
     rows = max(int(number_of_images / 4), 1)
     cols = int(number_of_images / (rows)) + 1
@@ -29,8 +30,10 @@ def display_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: T
         ax = fig.add_subplot(rows, cols, i + 1)
         plt.imshow(images[i, :, :, :].reshape(Constants.NN_IMAGE_INPUT_HEIGHT,
                    Constants.NN_IMAGE_INPUT_WIDTH), interpolation="nearest")
-        coco_pred_bbox = convert_yolo_to_coco(pred_bboxes[i, :])
-        coco_actual_bbox = convert_yolo_to_coco(actual_bboxes[i, :])
+        pred_bbox = make_point_closer_to_the_origin_the_first_one(pred_bboxes[i, :])
+        actual_bbox = make_point_closer_to_the_origin_the_first_one(actual_bboxes[i, :])
+        coco_pred_bbox = convert_yolo_to_coco(pred_bbox)
+        coco_actual_bbox = convert_yolo_to_coco(actual_bbox)
         ax.add_patch(patches.Rectangle((coco_actual_bbox[0], coco_actual_bbox[1]), width=coco_actual_bbox[2],
                                        height=coco_actual_bbox[3], edgecolor="g", facecolor='none'))
         ax.add_patch(patches.Rectangle((coco_pred_bbox[0], coco_pred_bbox[1]), width=coco_pred_bbox[2],
@@ -40,25 +43,29 @@ def display_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: T
     #plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
     if(not os.path.exists(save_dir)):
         os.mkdir(save_dir)
-    plt.savefig(os.path.join(save_dir, "output.png"), dpi=200)
+    plt.savefig(os.path.join(save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l{loss}.png'), dpi=200)
     plt.close()
 
 
 class Heart_BBox_Model():
-    def __init__(self) -> None:
+    def __init__(self, id) -> None:
+        self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu")
         self.batch_size = 10
         self.total_num_of_epochs = 1000
         self.learning_rate = 0.00001
+        self.momentum = 0.9
         self.model = Custom_VGG_16().to(self.device)
         self.loss_function = nn.MSELoss()
-        self.optimizer = torch.optim.Adam(
-            self.model.parameters(), lr=self.learning_rate)
+        # self.optimizer = torch.optim.Adam(
+        #    self.model.parameters(), lr=self.learning_rate)
+        self.optimizer = torch.optim.SGD(
+            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         self.print_interval = 40
-        self.save_interval = 50
+        self.save_interval = 100
         self.model_save_dir = "model"
-        self.train_end_save_file_name = "end_of_training_model.pt"
+        self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
         self.init_training_data()
 
     def init_training_data(self):
@@ -78,17 +85,18 @@ class Heart_BBox_Model():
 #        return (iou_sum / num_of_samples) * 100
 
     def train(self):
+        log.error("Training started")
         if(not os.path.exists(self.model_save_dir)):
             os.mkdir(self.model_save_dir)
-        mini_batches_per_step = int(
-            len(self.train_dataset)/self.batch_size) + 1
+ 
         start = time.time()
+        Y_pred = None
+        bounding_boxes = None
+        images = None
+        loss = None
         # self.load_checkpoint(self.get_checkpoint_file_name(2))
         for epoch_num in range(self.total_num_of_epochs):
-            if (epoch_num + 1) % self.save_interval == 0:
-                self.checkpoint(epoch_num + 1)
             for mini_batch_num, data in enumerate(self.train_data_loader):
-                #bounding_boxes = normalise_bbox(data["boundingbox"])
                 bounding_boxes = (data["boundingbox"]).to(self.device)
 
                 images = (data["image"]).to(self.device)
@@ -98,23 +106,24 @@ class Heart_BBox_Model():
                 self.optimizer.zero_grad()
                 loss.backward()
                 self.optimizer.step()
-                if (mini_batch_num + 1) % self.print_interval == 0:
-                    with torch.no_grad():
-                        log.error(f'pred {Y_pred}')
-                        display_bounding_boxes(
-                            Y_pred.to("cpu"), bounding_boxes.to("cpu"), images.to("cpu"), epoch_num=epoch_num+1)
-                        end = time.time()
-                        elapsed_minutes = (end - start) / 60
-                        time_to_complete_1step = elapsed_minutes / self.print_interval
-                        remaining_epochs = self.total_num_of_epochs - epoch_num
-                        remaining_steps = remaining_epochs * mini_batches_per_step - mini_batch_num
-                        approx_remaining_time = time_to_complete_1step * remaining_steps
-                        log.error(
-                            f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{mini_batches_per_step}')
-                        start = time.time()
+
+            with torch.no_grad():
+                if (epoch_num + 1) % self.save_interval == 0:
+                    self.checkpoint(epoch_num + 1, loss.item())
+                    accuracy = self.dev_set_accuracy()
+                log.error(f'pred {Y_pred}')
+                save_bounding_boxes(
+                    pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
+                end = time.time()
+                elapsed_minutes = (end - start) / 60
+                remaining_epochs = self.total_num_of_epochs - epoch_num - 1
+                approx_remaining_time = elapsed_minutes * remaining_epochs
+                log.error(
+                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} batch: {mini_batch_num + 1}/{mini_batches_per_step}')
 
         self.save(self.train_end_save_file_name)
-        self.checkpoint("final")
+        self.checkpoint("final", loss.item())
+        log.error("Training ended")
 
     def save(self, file_name):
         torch.save(self.model.state_dict(), os.path.join(
@@ -125,15 +134,16 @@ class Heart_BBox_Model():
             os.path.join(self.model_save_dir, file_name)))
         self.model.eval()
 
-    def checkpoint(self, epoch):
+    def checkpoint(self, epoch, loss):
         torch.save({
             "epoch": epoch,
+            "loss": loss,
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict()
         }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch)))
 
-    def get_checkpoint_file_name(self, epoch):
-        return f'checkpoint_epoch_{str(epoch).zfill(5)}.tar'
+    def get_checkpoint_file_name(self, epoch, loss = None):
+        return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}{f"_loss{loss}" if loss else ""}.tar'
 
     def load_checkpoint(self, file_name):
         checkpoint = torch.load(os.path.join(self.model_save_dir, file_name))
@@ -141,7 +151,9 @@ class Heart_BBox_Model():
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         self.model.eval()
 
+    def dev_set_accuracy(self):
+        return 0
 
-model = Heart_BBox_Model()
+model = Heart_BBox_Model("First")
 
-m = model.train()
+model.train()
