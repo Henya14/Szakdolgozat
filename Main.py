@@ -28,10 +28,13 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
 
     for i in range(number_of_images):
         ax = fig.add_subplot(rows, cols, i + 1)
+        ax.set_axis_off()
         plt.imshow(images[i, :, :, :].reshape(Constants.NN_IMAGE_INPUT_HEIGHT,
                    Constants.NN_IMAGE_INPUT_WIDTH), interpolation="nearest")
-        pred_bbox = make_point_closer_to_the_origin_the_first_one(pred_bboxes[i, :])
-        actual_bbox = make_point_closer_to_the_origin_the_first_one(actual_bboxes[i, :])
+        pred_bbox = make_point_closer_to_the_origin_the_first_one(
+            pred_bboxes[i, :])
+        actual_bbox = make_point_closer_to_the_origin_the_first_one(
+            actual_bboxes[i, :])
         coco_pred_bbox = convert_yolo_to_coco(pred_bbox)
         coco_actual_bbox = convert_yolo_to_coco(actual_bbox)
         ax.add_patch(patches.Rectangle((coco_actual_bbox[0], coco_actual_bbox[1]), width=coco_actual_bbox[2],
@@ -43,7 +46,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
     #plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
     if(not os.path.exists(save_dir)):
         os.mkdir(save_dir)
-    plt.savefig(os.path.join(save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l{loss}.png'), dpi=200)
+    plt.savefig(os.path.join(
+        save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=200)
     plt.close()
 
 
@@ -88,7 +92,7 @@ class Heart_BBox_Model():
         log.error("Training started")
         if(not os.path.exists(self.model_save_dir)):
             os.mkdir(self.model_save_dir)
- 
+
         start = time.time()
         Y_pred = None
         bounding_boxes = None
@@ -142,7 +146,7 @@ class Heart_BBox_Model():
             "optimizer_state_dict": self.optimizer.state_dict()
         }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch)))
 
-    def get_checkpoint_file_name(self, epoch, loss = None):
+    def get_checkpoint_file_name(self, epoch, loss=None):
         return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}{f"_loss{loss}" if loss else ""}.tar'
 
     def load_checkpoint(self, file_name):
@@ -153,6 +157,7 @@ class Heart_BBox_Model():
 
     def dev_set_accuracy(self):
         return 0
+
 
 model = Heart_BBox_Model("First")
 
