@@ -67,7 +67,7 @@ class Heart_BBox_Model():
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
             self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
-        self.print_interval = 40
+        #self.print_interval = 40
         self.save_interval = 100
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
