@@ -48,15 +48,15 @@ class Heart_BBox_Model():
     def __init__(self) -> None:
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu")
-        self.batch_size = 1
-        self.total_num_of_epochs = 2
-        self.learning_rate = 0.0001
+        self.batch_size = 10
+        self.total_num_of_epochs = 1000
+        self.learning_rate = 0.00001
         self.model = Custom_VGG_16().to(self.device)
         self.loss_function = nn.MSELoss()
-        self.optimizer = torch.optim.SGD(
-            self.model.parameters(), lr=self.learning_rate, momentum=0.9)
-        self.print_interval = 100
-        self.save_interval = 10
+        self.optimizer = torch.optim.Adam(
+            self.model.parameters(), lr=self.learning_rate)
+        self.print_interval = 40
+        self.save_interval = 50
         self.model_save_dir = "model"
         self.train_end_save_file_name = "end_of_training_model.pt"
         self.init_training_data()
@@ -92,10 +92,10 @@ class Heart_BBox_Model():
                 bounding_boxes = (data["boundingbox"]).to(self.device)
 
                 images = (data["image"]).to(self.device)
-                self.optimizer.zero_grad()
                 Y_pred = self.model(images)
 
                 loss = self.loss_function(Y_pred, bounding_boxes)
+                self.optimizer.zero_grad()
                 loss.backward()
                 self.optimizer.step()
                 if (mini_batch_num + 1) % self.print_interval == 0:
