@@ -184,7 +184,7 @@ class Heart_BBox_Model():
         for i in range(actual_bboxes.size()[0]):
             total_IOU_value += intersection_over_union(
                 predicted_bboxes[i], actual_bboxes[i])
-        return (total_IOU_value / len(self.dev_dataset)) * 100
+        return (total_IOU_value / actual_bboxes.size()[0]) * 100
 
     def get_losses(self):
         return self.losses
