@@ -63,10 +63,10 @@ class Heart_BBox_Model():
         self.momentum = 0.9
         self.model = Custom_VGG_16().to(self.device)
         self.loss_function = nn.MSELoss()
-        # self.optimizer = torch.optim.Adam(
-        #    self.model.parameters(), lr=self.learning_rate)
-        self.optimizer = torch.optim.SGD(
-            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
+        self.optimizer = torch.optim.Adam(
+            self.model.parameters(), lr=self.learning_rate)
+        #self.optimizer = torch.optim.SGD(
+        #   self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         #self.print_interval = 40
         self.save_interval = 100
         self.model_save_dir = "model"
@@ -135,7 +135,7 @@ class Heart_BBox_Model():
                 approx_remaining_time = elapsed_minutes * remaining_epochs
                 self.losses.append(loss.item())
                 log.error(
-                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f} epoch: {epoch_num + 1}/{self.total_num_of_epochs} {f"dev set accuracy: {dev_set_accuracy:.2f}" if dev_set_accuracy else ""}')
+                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% epoch: {epoch_num + 1}/{self.total_num_of_epochs} {f"dev set accuracy: {dev_set_accuracy:.2f}%" if dev_set_accuracy else ""}')
 
         self.save(self.train_end_save_file_name)
         self.checkpoint("final", loss.item(),
