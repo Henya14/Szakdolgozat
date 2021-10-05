@@ -45,9 +45,10 @@ class MRIDataset(Dataset):
         image_file.close()
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
+        
         transform_result = self.transform(image=image, bboxes=coco_bboxes)
-      
-        transform_result = self.transform(image=image, bboxes=coco_bboxes)
+        while len(transform_result["bboxes"]) < 1:
+            transform_result = self.transform(image=image, bboxes=coco_bboxes)
 
         bbox = transform_result["bboxes"][0]
         image = torch.from_numpy(transform_result["image"]).float()
