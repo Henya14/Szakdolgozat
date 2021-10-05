@@ -175,18 +175,15 @@ class Heart_BBox_Model():
             bounding_boxes = (data["boundingbox"]).to(self.device)
             images = (data["image"]).to(self.device)
             Y_pred = self.model(images)
-            for i in range(bounding_boxes.size()[0]):
-                total_IOU_percent += self.calculate_accuracy(
-                    Y_pred.to("cpu")[i], bounding_boxes.to("cpu")[i])
+            total_IOU_percent += self.calculate_accuracy(
+                    Y_pred.to("cpu"), bounding_boxes.to("cpu"))
         return total_IOU_percent
-
-        return (total_IOU_percent / len(self.dev_dataset)) * 100
 
     def calculate_accuracy(self, predicted_bboxes, actual_bboxes):
         total_IOU_value = 0
         for i in range(actual_bboxes.size()[0]):
             total_IOU_value += intersection_over_union(
-                predicted_bboxes.to("cpu")[i], actual_bboxes[i])
+                predicted_bboxes[i], actual_bboxes[i])
         return (total_IOU_value / len(self.dev_dataset)) * 100
 
     def get_losses(self):
