@@ -9,7 +9,7 @@ class VGG_Convolutional_Module(nn.Module):
         self.conv_layers.extend([nn.Conv2d(in_channels=out_channels, out_channels=out_channels,
                                            kernel_size=3, stride=1, padding="same") for i in range(1, num_of_convolutions)])
         self.relu_layers = nn.ModuleList(
-            [nn.ReLU() for i in range(num_of_convolutions)])
+            [nn.LeakyReLU() for i in range(num_of_convolutions)])
         self.max_pool = nn.MaxPool2d(kernel_size=2, stride=2)
         self.avg_pool = nn.AvgPool2d(kernel_size=2, stride=2)
         self.num_of_convolutions = num_of_convolutions
