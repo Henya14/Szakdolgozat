@@ -1,14 +1,18 @@
 
-epsilon = 0.000001
+EPSILON = 0.000001
+COORDINATES_CLOSE_EPSILON = 0.1
 
 
 def intersection_over_union(bbox_a, bbox_b):
     bbox_a = make_point_closer_to_the_origin_the_first_one(bbox_a)
     bbox_b = make_point_closer_to_the_origin_the_first_one(bbox_b)
 
+    if(is_two_bbox_close(bbox_a, bbox_b)):
+        return 1
+
     a_x1 = bbox_a[0]
     b_x1 = bbox_b[0]
-    
+
     (left_bbox, right_bbox) = (bbox_a, bbox_b) if a_x1 < b_x1 else (bbox_b, bbox_a)
     [l_x1, l_y1, l_x2, l_y2] = left_bbox
     (l_width, l_height) = (abs(l_x2 - l_x1), abs(l_y2 - l_y1))
@@ -24,8 +28,14 @@ def intersection_over_union(bbox_a, bbox_b):
             left_bbox, right_bbox)
 
         # if the length of intersection point is not two there is no intersection
-        if len(intersection_points) != 2:
+        if len(intersection_points) == 0:
             return 0
+        elif len(intersection_points) == 4:
+            intersection_points.sort(key=lambda p: p[0])
+            [i_1, i_2, i_3, i_4] = intersection_points
+            lower_point = i_2 if i_2[1] < i_1[1] else i_1
+            upper_point = i_4 if i_3[1] < i_4[1] else i_3
+            intersection = get_area_of_bbox([*lower_point, *upper_point])
         else:
             [i_1, i_2] = intersection_points
             (left_intersection, right_intersection) = (
@@ -58,7 +68,8 @@ def intersection_over_union(bbox_a, bbox_b):
             intersection = width * height
 
     union = (l_width * l_height) + (r_width * r_height) - intersection
-    return (intersection) / (union + epsilon)
+
+    return (intersection) / (union + EPSILON)
 
 
 def make_point_closer_to_the_origin_the_first_one(bbox):
@@ -134,7 +145,7 @@ def get_intersection_point_of_line_segments(line_a, line_b):
 
 
 def is_number_close_to_equal_to_other(number, other_number):
-    return abs(number - other_number) < epsilon
+    return abs(number - other_number) < EPSILON
 
 
 def is_bbox_contain_other_bbox(bbox, other_bbox) -> bool:
@@ -150,6 +161,21 @@ def get_area_of_bbox(bbox):
     width = abs(x1 - x2)
     height = abs(y1 - y2)
     return width * height
+
+
+def is_two_bbox_close(bbox_a, bbox_b):
+    [a_x1, a_y1, a_x2, a_y2] = bbox_a
+    [b_x1, b_y1, b_x2, b_y2] = bbox_b
+
+    return is_two_points_close((a_x1, a_y1), (b_x1, b_y1)) and is_two_points_close((a_x2, a_y2), (b_x2, b_y2))
+
+
+def is_two_points_close(point_a, point_b):
+    (a_x, a_y) = point_a
+    (b_x, b_y) = point_b
+    x_dist = abs(a_x - b_x)
+    y_dist = abs(a_y - b_y)
+    return x_dist < COORDINATES_CLOSE_EPSILON and y_dist < COORDINATES_CLOSE_EPSILON
 
 
 def iou_test():
@@ -210,5 +236,5 @@ def line_segment_intersection_test():
     assert get_intersection_point_of_line_segments(line_c, line_d) == None
 
 
-line_segment_intersection_test()
-iou_test()
+# line_segment_intersection_test()
+# iou_test()
