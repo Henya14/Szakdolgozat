@@ -19,7 +19,7 @@ logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 log = logging.getLogger(__name__)
 
 
-def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num, loss, id):
+def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num, loss, id, IOUs=None):
     save_dir = "output"
     number_of_images = images.size()[0]
     rows = max(int(number_of_images / 4), 1)
@@ -30,6 +30,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
     for i in range(number_of_images):
         ax = fig.add_subplot(rows, cols, i + 1)
         ax.set_axis_off()
+        if IOUs:
+            ax.set_title(f'{IOUs[i]:.2f}')
         plt.imshow(images[i, :, :, :].reshape(Constants.NN_IMAGE_INPUT_HEIGHT,
                    Constants.NN_IMAGE_INPUT_WIDTH), interpolation="nearest")
         pred_bbox = make_point_closer_to_the_origin_the_first_one(
@@ -39,14 +41,16 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
         coco_pred_bbox = convert_yolo_to_coco(pred_bbox)
         coco_actual_bbox = convert_yolo_to_coco(actual_bbox)
         ax.add_patch(patches.Rectangle((coco_actual_bbox[0], coco_actual_bbox[1]), width=coco_actual_bbox[2],
-                                       height=coco_actual_bbox[3], edgecolor="g", facecolor='none'))
+                                       height=coco_actual_bbox[3], edgecolor="g", facecolor='none', linewidth=0.2))
         ax.add_patch(patches.Rectangle((coco_pred_bbox[0], coco_pred_bbox[1]), width=coco_pred_bbox[2],
-                                       height=coco_pred_bbox[3], edgecolor="r", facecolor='none'))
+                                       height=coco_pred_bbox[3], edgecolor="r", facecolor='none', linewidth=0.2))
     #figure = plt.gcf()
     #figure.set_size_inches(8, 6)
     #plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
     if(not os.path.exists(save_dir)):
         os.mkdir(save_dir)
+    loss = f'{loss:.2f}'
+    fig.tight_layout()
     plt.savefig(os.path.join(
         save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=200)
     plt.close()
@@ -57,7 +61,7 @@ class Heart_BBox_Model():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 1
+        self.batch_size = 10
         self.total_num_of_epochs = 2400
         self.learning_rate = 0.00001
         self.momentum = 0.9
@@ -168,22 +172,41 @@ class Heart_BBox_Model():
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         self.model.eval()
 
+    def get_train_set_accuracy(self):
+        total_IOU = 0
+        for mini_batch_num, data in enumerate(self.train_data_loader):
+            bounding_boxes = (data["boundingbox"]).to(self.device)
+            images = (data["image"]).to(self.device)
+            Y_pred = self.model(images)
+            IOU, _ = self.calculate_IOU(
+                Y_pred.to("cpu"), bounding_boxes.to("cpu"))
+            #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss="train", id=mini_batch_num)
+            total_IOU += IOU
+
+        return (total_IOU / len(self.train_dataset)) * 100
+
     def get_dev_set_accuracy(self):
         total_IOU = 0
         for mini_batch_num, data in enumerate(self.dev_data_loader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
             images = (data["image"]).to(self.device)
             Y_pred = self.model(images)
-            total_IOU += self.calculate_IOU(
+
+            IOU, _ = self.calculate_IOU(
                 Y_pred.to("cpu"), bounding_boxes.to("cpu"))
+            #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss=0, id=mini_batch_num, IOUs=IOUs)
+            total_IOU += IOU
         return (total_IOU / len(self.dev_dataset)) * 100
 
     def calculate_IOU(self, predicted_bboxes, actual_bboxes):
         total_IOU_value = 0
+        IOUs = []
         for i in range(actual_bboxes.size()[0]):
-            total_IOU_value += intersection_over_union(
+            IOU = intersection_over_union(
                 predicted_bboxes[i], actual_bboxes[i])
-        return total_IOU_value
+            total_IOU_value += IOU
+            IOUs.append(IOU.item())
+        return total_IOU_value, IOUs
 
     def get_losses(self):
         return self.losses
@@ -194,12 +217,14 @@ model = Heart_BBox_Model("First")
 model.train()
 
 #model = Heart_BBox_Model("First", False)
-# model.load_checkpoint("checkpoint_First_epoch_00400.tar")
+# model.load_checkpoint("checkpoint_First_epoch_02100.tar")
 # with torch.no_grad():
 #    log.error(model.get_dev_set_accuracy())
+#    log.error(model.get_train_set_accuracy())
 # model.train()
 
-
+#checkpoint = torch.load(os.path.join("model", "checkpoint_First_epoch_02100.tar"), map_location="cpu")
+#print(checkpoint["dev_set_accuracy"], "%")
 # plt.plot(model.get_losses())
 # plt.xlabel("epochs")
 # plt.ylabel("Loss")
