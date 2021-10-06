@@ -119,6 +119,7 @@ class Heart_BBox_Model():
 
             with torch.no_grad():
                 dev_set_accuracy = None
+                training_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
                     dev_set_accuracy = self.get_dev_set_accuracy()
                     training_set_accuracy = self.get_training_set_accuracy()
@@ -138,7 +139,12 @@ class Heart_BBox_Model():
                 approx_remaining_time = elapsed_minutes * remaining_epochs
                 self.losses.append(loss.item())
                 log.error(
-                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% epoch: {epoch_num + 1}/{self.total_num_of_epochs} {f"dev set accuracy: {dev_set_accuracy:.2f}%" if dev_set_accuracy else ""}')
+                    f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m epoch: {epoch_num + 1}/{self.total_num_of_epochs}')
+                log.error(f'loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% ')
+                if dev_set_accuracy:
+                    log.error(f'dev set accuracy: {dev_set_accuracy:.2f}%')
+                if training_set_accuracy:
+                     log.error(f'training set accuracy: {training_set_accuracy:.2f}%')
 
         self.save(self.train_end_save_file_name)
         self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
@@ -209,7 +215,7 @@ class Heart_BBox_Model():
             IOU = intersection_over_union(
                 predicted_bboxes[i], actual_bboxes[i]).item()
             total_IOU_value += IOU
-            IOUs.append(IOU.item())
+            IOUs.append(IOU)
         return total_IOU_value, IOUs
 
     def get_losses(self):
