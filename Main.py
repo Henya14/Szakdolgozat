@@ -129,8 +129,9 @@ class Heart_BBox_Model():
                     save_bounding_boxes(
                         pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
 
-                last_batch_accuracy = (self.calculate_IOU(
-                    Y_pred.to("cpu"), bounding_boxes.to("cpu")) / Y_pred.to("cpu").size()[0]) * 100
+                IOU, _ = self.calculate_IOU(
+                    Y_pred.to("cpu"), bounding_boxes.to("cpu"))
+                last_batch_accuracy = (IOU / Y_pred.to("cpu").size()[0]) * 100
                 log.error(f'predicted boxes {Y_pred}')
 
                 end = time.time()
@@ -140,11 +141,13 @@ class Heart_BBox_Model():
                 self.losses.append(loss.item())
                 log.error(
                     f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m epoch: {epoch_num + 1}/{self.total_num_of_epochs}')
-                log.error(f'loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% ')
+                log.error(
+                    f'loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% ')
                 if dev_set_accuracy:
                     log.error(f'dev set accuracy: {dev_set_accuracy:.2f}%')
                 if training_set_accuracy:
-                     log.error(f'training set accuracy: {training_set_accuracy:.2f}%')
+                    log.error(
+                        f'training set accuracy: {training_set_accuracy:.2f}%')
 
         self.save(self.train_end_save_file_name)
         self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
@@ -171,8 +174,8 @@ class Heart_BBox_Model():
         }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch, training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)))
 
     def get_checkpoint_file_name(self, epoch, training_set_accuracy, dev_set_accuracy):
-        training_set_accuracy = f'{training_set_accuracy:2.f}'
-        dev_set_accuracy = f'{dev_set_accuracy:2.f}'
+        training_set_accuracy = f'{training_set_accuracy:.2f}'
+        dev_set_accuracy = f'{dev_set_accuracy:.2f}'
         return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}_t{training_set_accuracy}_d{dev_set_accuracy}.tar'
 
     def load_checkpoint(self, file_name):
@@ -222,7 +225,7 @@ class Heart_BBox_Model():
         return self.losses
 
 
-model = Heart_BBox_Model("First")
+model = Heart_BBox_Model("Second")
 
 model.train()
 
