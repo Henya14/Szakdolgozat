@@ -62,7 +62,7 @@ class Heart_BBox_Model():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 10
-        self.total_num_of_epochs = 2400
+        self.total_num_of_epochs = 1000
         self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = Custom_VGG_16().to(self.device)
@@ -72,7 +72,7 @@ class Heart_BBox_Model():
         # self.optimizer = torch.optim.SGD(
         #   self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         #self.print_interval = 40
-        self.save_interval = 100
+        self.save_interval = 50
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
         self.losses = []
