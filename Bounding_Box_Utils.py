@@ -8,7 +8,7 @@ def intersection_over_union(bbox_a, bbox_b):
 
     a_x1 = bbox_a[0]
     b_x1 = bbox_b[0]
-
+    
     (left_bbox, right_bbox) = (bbox_a, bbox_b) if a_x1 < b_x1 else (bbox_b, bbox_a)
     [l_x1, l_y1, l_x2, l_y2] = left_bbox
     (l_width, l_height) = (abs(l_x2 - l_x1), abs(l_y2 - l_y1))
@@ -22,6 +22,7 @@ def intersection_over_union(bbox_a, bbox_b):
     else:
         intersection_points = get_intersection_points_of_bboxes(
             left_bbox, right_bbox)
+
         # if the length of intersection point is not two there is no intersection
         if len(intersection_points) != 2:
             return 0
@@ -153,6 +154,7 @@ def get_area_of_bbox(bbox):
 
 def iou_test():
     Y = [3, 3, 5, 5]
+    Y_e = [3.01, 3.01, 5.01, 5.01]
     A = [0, 0, 2, 2]
     B = [0, 6, 2, 8]
     C = [2, 2, 4, 4]
@@ -182,6 +184,8 @@ def iou_test():
     assert_IOU(Y, J, 2/10, "J")
     assert_IOU(Y, K, 2/10, "K")
     assert_IOU(Y, L, 2/10, "L")
+    assert_IOU(Y, Y, 1, "Y")
+    assert_IOU(Y, Y_e, 3.9601/4.0399, "Y_e")
 
 
 def assert_IOU(A, B, expected_value, variable_B_name):
