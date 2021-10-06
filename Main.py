@@ -51,6 +51,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
         os.mkdir(save_dir)
     loss = f'{loss:.2f}'
     fig.tight_layout()
+    log.error(os.path.join(
+        save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'))
     plt.savefig(os.path.join(
         save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=200)
     plt.close()
@@ -72,6 +74,7 @@ class Heart_BBox_Model():
         # self.optimizer = torch.optim.SGD(
         #   self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         #self.print_interval = 40
+        self.batch_bounding_box_output_interval = 10
         self.save_interval = 50
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
@@ -125,7 +128,7 @@ class Heart_BBox_Model():
                     training_set_accuracy = self.get_training_set_accuracy()
                     self.checkpoint(epoch_num + 1, loss.item(),
                                     training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)
-                if(epoch_num + 1) % 10 == 0:
+                if(epoch_num + 1) % self.batch_bounding_box_output_interval  == 0:
                     save_bounding_boxes(
                         pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
 
