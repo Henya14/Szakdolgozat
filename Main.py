@@ -121,8 +121,9 @@ class Heart_BBox_Model():
                 dev_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
                     dev_set_accuracy = self.get_dev_set_accuracy()
+                    training_set_accuracy = self.get_training_set_accuracy()
                     self.checkpoint(epoch_num + 1, loss.item(),
-                                    dev_set_accuracy)
+                                    training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)
                 if(epoch_num + 1) % 10 == 0:
                     save_bounding_boxes(
                         pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
@@ -140,7 +141,7 @@ class Heart_BBox_Model():
                     f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% epoch: {epoch_num + 1}/{self.total_num_of_epochs} {f"dev set accuracy: {dev_set_accuracy:.2f}%" if dev_set_accuracy else ""}')
 
         self.save(self.train_end_save_file_name)
-        self.checkpoint("final", loss.item(),
+        self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
                         dev_set_accuracy=self.get_dev_set_accuracy())
         log.error("Training ended")
 
@@ -153,17 +154,20 @@ class Heart_BBox_Model():
             os.path.join(self.model_save_dir, file_name), map_location=self.device))
         self.model.eval()
 
-    def checkpoint(self, epoch, loss, dev_set_accuracy=None):
+    def checkpoint(self, epoch, loss, training_set_accuracy, dev_set_accuracy):
         torch.save({
             "epoch": epoch,
             "loss": loss,
             "dev_set_accuracy": dev_set_accuracy,
+            "train_set_accuracy": training_set_accuracy,
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict()
-        }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch)))
+        }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch, training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)))
 
-    def get_checkpoint_file_name(self, epoch, loss=None):
-        return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}{f"_loss{loss}" if loss else ""}.tar'
+    def get_checkpoint_file_name(self, epoch, training_set_accuracy, dev_set_accuracy):
+        training_set_accuracy = f'{training_set_accuracy:2.f}'
+        dev_set_accuracy = f'{dev_set_accuracy:2.f}'
+        return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}_t{training_set_accuracy}_d{dev_set_accuracy}.tar'
 
     def load_checkpoint(self, file_name):
         checkpoint = torch.load(os.path.join(
@@ -172,7 +176,7 @@ class Heart_BBox_Model():
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
         self.model.eval()
 
-    def get_train_set_accuracy(self):
+    def get_training_set_accuracy(self):
         total_IOU = 0
         for mini_batch_num, data in enumerate(self.train_data_loader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
@@ -203,7 +207,7 @@ class Heart_BBox_Model():
         IOUs = []
         for i in range(actual_bboxes.size()[0]):
             IOU = intersection_over_union(
-                predicted_bboxes[i], actual_bboxes[i])
+                predicted_bboxes[i], actual_bboxes[i]).item()
             total_IOU_value += IOU
             IOUs.append(IOU.item())
         return total_IOU_value, IOUs
