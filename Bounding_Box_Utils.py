@@ -180,7 +180,7 @@ def is_two_points_close(point_a, point_b):
 
 def iou_test():
     Y = [3, 3, 5, 5]
-    Y_e = [3.01, 3.01, 5.01, 5.01]
+    Y_e = [3.09, 3.09, 5.09, 5.09]
     A = [0, 0, 2, 2]
     B = [0, 6, 2, 8]
     C = [2, 2, 4, 4]
@@ -211,7 +211,7 @@ def iou_test():
     assert_IOU(Y, K, 2/10, "K")
     assert_IOU(Y, L, 2/10, "L")
     assert_IOU(Y, Y, 1, "Y")
-    assert_IOU(Y, Y_e, 3.9601/4.0399, "Y_e")
+    assert_IOU(Y, Y_e, 1, "Y_e")
 
 
 def assert_IOU(A, B, expected_value, variable_B_name):
@@ -237,4 +237,4 @@ def line_segment_intersection_test():
 
 
 # line_segment_intersection_test()
-# iou_test()
+#iou_test()
