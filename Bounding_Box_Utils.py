@@ -1,4 +1,4 @@
-
+import torch
 EPSILON = 0.000001
 COORDINATES_CLOSE_EPSILON = 0.1
 
@@ -8,7 +8,7 @@ def intersection_over_union(bbox_a, bbox_b):
     bbox_b = make_point_closer_to_the_origin_the_first_one(bbox_b)
 
     if(is_two_bbox_close(bbox_a, bbox_b)):
-        return 1
+        return torch.tensor(1)
 
     a_x1 = bbox_a[0]
     b_x1 = bbox_b[0]
@@ -29,7 +29,7 @@ def intersection_over_union(bbox_a, bbox_b):
 
         # if the length of intersection point is not two there is no intersection
         if len(intersection_points) == 0:
-            return 0
+            return torch.tensor(0)
         elif len(intersection_points) == 4:
             intersection_points.sort(key=lambda p: p[0])
             [i_1, i_2, i_3, i_4] = intersection_points
