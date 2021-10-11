@@ -70,10 +70,10 @@ class Heart_BBox_Neural_Network():
         self.momentum = 0.9
         self.model = Custom_ResNet().to(self.device)
         self.loss_function = nn.MSELoss()
-        self.optimizer = torch.optim.Adam(
-            self.model.parameters(), lr=self.learning_rate)
-        # self.optimizer = torch.optim.SGD(
-        #   self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
+        #self.optimizer = torch.optim.Adam(
+        #    self.model.parameters(), lr=self.learning_rate)
+        self.optimizer = torch.optim.SGD(
+           self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 10
         self.save_interval = 50
