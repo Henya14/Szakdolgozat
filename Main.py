@@ -234,7 +234,7 @@ class Heart_BBox_Neural_Network():
         return self.losses
 
 
-model = Heart_BBox_Neural_Network("Second")
+model = Heart_BBox_Neural_Network("ResNet")
 
 model.train()
 
