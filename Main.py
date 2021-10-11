@@ -14,6 +14,7 @@ import Constants
 import logging
 from Bounding_Box_Utils import make_point_closer_to_the_origin_the_first_one
 from Bounding_Box_Utils import intersection_over_union
+import json
 
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
@@ -232,12 +233,30 @@ class Heart_BBox_Neural_Network():
 
     def get_losses(self):
         return self.losses
+    def get_dev_set_accuracies(self):
+        return self.dev_set_accuracies
+
+    def get_training_set_accuracies(self):
+        return self.training_set_accuracies
 
 
-model = Heart_BBox_Neural_Network("ResNet")
+MODEL_ID = "ResNet"
+model = Heart_BBox_Neural_Network(MODEL_ID)
+
+
 
 model.train()
-
+log.error(model.get_dev_set_accuracies())
+log.error(model.get_training_set_accuracies())
+log.error(model.get_losses())
+file = open(f'{MODEL_ID}_results.txt', "w")
+data = {
+    "losses": model.get_losses(),
+    "dev_set_accuracies": model.get_dev_set_accuracies(),
+    "training_set_accuracies": model.get_training_set_accuracies()
+}
+json.dump(data, file)
+file.close()
 #model = Heart_BBox_Model("First", False)
 # model.load_checkpoint("checkpoint_First_epoch_02100.tar")
 # with torch.no_grad():
