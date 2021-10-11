@@ -19,7 +19,7 @@ class ResidualBlock(nn.Module):
         self.in_channels = in_channels
         self.out_channels = out_channels
         self.are_channels_halved = are_channels_halved
-        first_layer_padding = "valid" if self.are_channels_halved == 1 else "same"
+        first_layer_padding = 1 if self.are_channels_halved == 1 else "same"
         first_layer_stride = 2 if self.are_channels_halved else 1
 
         self.BatchNorm_Conv2D_Layer_1 = BatchNorm_Conv2D_Layer(
@@ -43,7 +43,7 @@ class ResidualBlock(nn.Module):
         return self.Relu_2(result)
 
     def change_dimensions_of_x(self, x, in_channels, out_channels):
-        return nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=1, stride=2, padding="valid")(x)
+         return nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=1, stride=2, padding="valid")(x)
 
 
 class ResNet_Convolutional_Network(nn.Module):
@@ -52,7 +52,7 @@ class ResNet_Convolutional_Network(nn.Module):
 
         self.network = nn.Sequential(
             BatchNorm_Conv2D_Layer(
-                in_channels=1, out_channels=64, kernel_size=3, stride=2, padding="valid"),
+                in_channels=1, out_channels=64, kernel_size=7, stride=2, padding="valid"),
             nn.MaxPool2d(kernel_size=3, stride=2),
             *[ResidualBlock(in_channels=64, out_channels=64)
               for i in range(3)],
