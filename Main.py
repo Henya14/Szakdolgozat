@@ -6,6 +6,7 @@ from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
+from Custom_ResNet import Custom_ResNet
 from DatasetInitialisers import init_stacom2019_datasets
 from BoundingBoxConverters import convert_yolo_to_coco
 from Custom_VGG_16 import Custom_VGG_16
@@ -58,7 +59,7 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
     plt.close()
 
 
-class Heart_BBox_Model():
+class Heart_BBox_Neural_Network():
     def __init__(self, id, use_gpu=True) -> None:
         self.id = id
         self.device = torch.device(
@@ -67,7 +68,7 @@ class Heart_BBox_Model():
         self.total_num_of_epochs = 1000
         self.learning_rate = 0.00001
         self.momentum = 0.9
-        self.model = Custom_VGG_16().to(self.device)
+        self.model = Custom_ResNet().to(self.device)
         self.loss_function = nn.MSELoss()
         self.optimizer = torch.optim.Adam(
             self.model.parameters(), lr=self.learning_rate)
@@ -233,7 +234,7 @@ class Heart_BBox_Model():
         return self.losses
 
 
-model = Heart_BBox_Model("Second")
+model = Heart_BBox_Neural_Network("Second")
 
 model.train()
 
