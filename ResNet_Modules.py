@@ -28,6 +28,8 @@ class ResidualBlock(nn.Module):
         self.BatchNorm_Conv2D_Layer_2 = BatchNorm_Conv2D_Layer(
             in_channels=out_channels, out_channels=out_channels, stride=1, padding="same")
         self.Relu_2 = nn.ReLU()
+        self.shortcut = nn.Conv2d(in_channels=self.in_channels, out_channels=self.out_channels,
+                                  kernel_size=1, stride=2, padding="valid") if self.are_channels_halved else None
 
     def forward(self, x):
         result = self.BatchNorm_Conv2D_Layer_1(x)
@@ -36,14 +38,13 @@ class ResidualBlock(nn.Module):
         result = self.BatchNorm_Conv2D_Layer_2(result)
 
         if self.are_channels_halved:
-            result = result + self.change_dimensions_of_x(
-                x=x, in_channels=self.in_channels, out_channels=self.out_channels)
-        else:
-            result = result + x
+            x = self.shortcut(x)
+
+        result = result + x
         return self.Relu_2(result)
 
     def change_dimensions_of_x(self, x, in_channels, out_channels):
-         return nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=1, stride=2, padding="valid")(x)
+        return
 
 
 class ResNet_Convolutional_Network(nn.Module):
