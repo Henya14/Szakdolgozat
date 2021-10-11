@@ -24,10 +24,10 @@ class ResidualBlock(nn.Module):
 
         self.BatchNorm_Conv2D_Layer_1 = BatchNorm_Conv2D_Layer(
             in_channels=in_channels, out_channels=out_channels, stride=first_layer_stride, padding=first_layer_padding)
-        self.Relu_1 = nn.ReLU()
+        self.Relu_1 = nn.LeakyReLU()
         self.BatchNorm_Conv2D_Layer_2 = BatchNorm_Conv2D_Layer(
             in_channels=out_channels, out_channels=out_channels, stride=1, padding="same")
-        self.Relu_2 = nn.ReLU()
+        self.Relu_2 = nn.LeakyReLU()
         self.shortcut = nn.Conv2d(in_channels=self.in_channels, out_channels=self.out_channels,
                                   kernel_size=1, stride=2, padding="valid") if self.are_channels_halved else None
 
@@ -82,10 +82,10 @@ class ResNet_FC_Network(nn.Module):
         self.network = nn.Sequential(
             nn.BatchNorm1d(num_features=in_features),
             nn.Linear(in_features=in_features, out_features=1024),
-            nn.ReLU(),
+            nn.LeakyReLU(),
             nn.BatchNorm1d(num_features=1024),
             nn.Linear(in_features=1024, out_features=4),
-            nn.ReLU()
+            nn.LeakyReLU()
         )
 
     def forward(self, x):
