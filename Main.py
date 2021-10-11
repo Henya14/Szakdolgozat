@@ -79,6 +79,8 @@ class Heart_BBox_Model():
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
         self.losses = []
+        self.training_set_accuracies = []
+        self.dev_set_accuracies = []
         self.init_training_data()
 
     def init_training_data(self):
@@ -125,7 +127,9 @@ class Heart_BBox_Model():
                 training_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
                     dev_set_accuracy = self.get_dev_set_accuracy()
+                    self.dev_set_accuracies.append(dev_set_accuracy)
                     training_set_accuracy = self.get_training_set_accuracy()
+                    self.training_set_accuracies.append(training_set_accuracy)
                     self.checkpoint(epoch_num + 1, loss.item(),
                                     training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)
                 if(epoch_num + 1) % self.batch_bounding_box_output_interval  == 0:
@@ -152,8 +156,9 @@ class Heart_BBox_Model():
                     log.error(
                         f'training set accuracy: {training_set_accuracy:.2f}%')
 
-        self.save(self.train_end_save_file_name)
-        self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
+        with torch.no_grad():
+            self.save(self.train_end_save_file_name)
+            self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
                         dev_set_accuracy=self.get_dev_set_accuracy())
         log.error("Training ended")
 
