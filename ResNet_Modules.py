@@ -81,7 +81,7 @@ class ResNet_FC_Network(nn.Module):
         super(ResNet_FC_Network, self).__init__()
         self.network = nn.Sequential(
             nn.BatchNorm1d(num_features=in_features),
-            nn.Linear(in_features=in_features, out_features=1024),
+            nn.Linear(in_features=in_features, out_features=1024, bias=False),
             nn.LeakyReLU(),
             nn.BatchNorm1d(num_features=1024),
             nn.Linear(in_features=1024, out_features=4),
