@@ -67,7 +67,7 @@ class Heart_BBox_Neural_Network():
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 50
         self.total_num_of_epochs = 2000
-        self.learning_rate = 0.00001
+        self.learning_rate = 0.0001
         self.momentum = 0.9
         self.model = Custom_ResNet().to(self.device)
         self.loss_function = nn.MSELoss()
