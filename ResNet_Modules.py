@@ -7,7 +7,7 @@ class BatchNorm_Conv2D_Layer(nn.Module):
     def __init__(self, in_channels, out_channels, kernel_size=3, stride=1, padding="same"):
         super(BatchNorm_Conv2D_Layer, self).__init__()
         self.network = nn.Sequential(nn.BatchNorm2d(num_features=in_channels),
-                                     nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=kernel_size, padding=padding, stride=stride))
+                                     nn.Conv2d(in_channels=in_channels, out_channels=out_channels, kernel_size=kernel_size, padding=padding, stride=stride, bias=False))
 
     def forward(self, x):
         return self.network(x)
@@ -28,8 +28,8 @@ class ResidualBlock(nn.Module):
         self.BatchNorm_Conv2D_Layer_2 = BatchNorm_Conv2D_Layer(
             in_channels=out_channels, out_channels=out_channels, stride=1, padding="same")
         self.Relu_2 = nn.LeakyReLU()
-        self.shortcut = nn.Conv2d(in_channels=self.in_channels, out_channels=self.out_channels,
-                                  kernel_size=1, stride=2, padding="valid", bias=False) if self.are_channels_halved else None
+        self.shortcut = nn.Sequential(nn.BatchNorm2d(num_features=self.in_channels), nn.Conv2d(in_channels=self.in_channels, out_channels=self.out_channels,
+                                                                                               kernel_size=1, stride=2, padding="valid", bias=False))if self.are_channels_halved else None
 
     def forward(self, x):
         result = self.BatchNorm_Conv2D_Layer_1(x)
