@@ -1,8 +1,8 @@
 from torch import nn
 
-class VGG_Convolutional_Module(nn.Module):
+class VGGConvolutionalModule(nn.Module):
     def __init__(self, in_channels, out_channels, num_of_convolutions, use_skip_connection=False):
-        super(VGG_Convolutional_Module, self).__init__()
+        super(VGGConvolutionalModule, self).__init__()
 
         self.conv_layers = nn.ModuleList([nn.Conv2d(in_channels=in_channels, out_channels=out_channels,
                                          kernel_size=3, stride=1, padding="same")])

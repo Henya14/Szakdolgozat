@@ -1,9 +1,9 @@
 from torch import nn
 
 
-class VGG_FC_Module(nn.Module):
+class VGGFCModule(nn.Module):
     def __init__(self):
-        super(VGG_FC_Module, self).__init__()
+        super(VGGFCModule, self).__init__()
 
         #i = 1
         # while int(4096 / (i * 2)) >= 4:

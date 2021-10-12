@@ -1,15 +1,15 @@
 from torch import nn
 
-from resnet_modules import ResNet_Convolutional_Network, ResNet_FC_Network
+from resnet_modules import ResNetConvolutionalNetwork, ResNetFCNetwork
 
 
-class Custom_ResNet(nn.Module):
+class CustomResNet(nn.Module):
 
     def __init__(self):
-        super(Custom_ResNet, self).__init__()
-        self.network = nn.Sequential(ResNet_Convolutional_Network(),
+        super(CustomResNet, self).__init__()
+        self.network = nn.Sequential(ResNetConvolutionalNetwork(),
                                      nn.Flatten(),
-                                     ResNet_FC_Network(5*5*512),
+                                     ResNetFCNetwork(5*5*512),
                                      )
 
     def forward(self, x):

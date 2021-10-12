@@ -1,18 +1,18 @@
-from vgg_convolutional_module import VGG_Convolutional_Module
-from vgg_fc_module import VGG_FC_Module
+from vgg_convolutional_module import VGGConvolutionalModule
+from vgg_fc_module import VGGFCModule
 from torch import nn
 
-class Custom_VGG_16(nn.Module):
+class CustomVGG16(nn.Module):
     def __init__(self):
-        super(Custom_VGG_16, self).__init__()
+        super(CustomVGG16, self).__init__()
         self.network = nn.Sequential(
-            VGG_Convolutional_Module(1, 64, 2),
-            VGG_Convolutional_Module(64, 128, 2),
-            VGG_Convolutional_Module(128, 256, 3),
-            VGG_Convolutional_Module(256, 512, 3),
-            VGG_Convolutional_Module(512, 512, 3),
+            VGGConvolutionalModule(1, 64, 2),
+            VGGConvolutionalModule(64, 128, 2),
+            VGGConvolutionalModule(128, 256, 3),
+            VGGConvolutionalModule(256, 512, 3),
+            VGGConvolutionalModule(512, 512, 3),
             nn.Flatten(),
-            VGG_FC_Module()
+            VGGFCModule()
         )
 
     def forward(self, x):

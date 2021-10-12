@@ -12,14 +12,15 @@ import torch
 class MRIDataset(Dataset):
     def __init__(self, type: Datasource, patient_numbers: np.ndarray):
         self.type = type
-        self.data_directory = Constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else Constants.MICCAI2017_DATA_DIRECTORY
+        self.data_directory = constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else constants.MICCAI2017_DATA_DIRECTORY
         self.patient_data = self.load_patient_data(patient_numbers)
         self.transform = alb.Compose([
             alb.RandomRotate90(),
             alb.RandomScale(),
-            alb.RandomSizedBBoxSafeCrop(Constants.NN_IMAGE_INPUT_HEIGHT,
-                                  Constants.NN_IMAGE_INPUT_HEIGHT, p=0.9),
-            alb.Resize(Constants.NN_IMAGE_INPUT_HEIGHT, Constants.NN_IMAGE_INPUT_WIDTH)
+            alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_HEIGHT,
+                                        constants.NN_IMAGE_INPUT_HEIGHT, p=0.9),
+            alb.Resize(constants.NN_IMAGE_INPUT_HEIGHT,
+                       constants.NN_IMAGE_INPUT_WIDTH)
         ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
 
     def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
@@ -40,12 +41,13 @@ class MRIDataset(Dataset):
 
     def __getitem__(self, index):
         boundingbox = self.patient_data[index]
-        image_file = open(os.path.join(*boundingbox["image_location"].split("\\")), "r")
+        image_file = open(os.path.join(
+            *boundingbox["image_location"].split("\\")), "r")
         image = np.array(json.load(image_file)) / 255
         image_file.close()
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
-        
+
         transform_result = self.transform(image=image, bboxes=coco_bboxes)
         while len(transform_result["bboxes"]) < 1:
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
@@ -53,7 +55,7 @@ class MRIDataset(Dataset):
         bbox = transform_result["bboxes"][0]
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
-            (-1,Constants.NN_IMAGE_INPUT_HEIGHT, Constants.NN_IMAGE_INPUT_WIDTH))
+            (-1, constants.NN_IMAGE_INPUT_HEIGHT, constants.NN_IMAGE_INPUT_WIDTH))
         boundingbox = torch.tensor(convert_coco_to_yolo(bbox)).float()
         return {"boundingbox": boundingbox, "image": image}
 
