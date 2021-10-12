@@ -66,7 +66,7 @@ class Heart_BBox_Neural_Network():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 10
-        self.total_num_of_epochs = 1000
+        self.total_num_of_epochs = 2000
         self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = Custom_ResNet().to(self.device)
@@ -110,7 +110,8 @@ class Heart_BBox_Neural_Network():
         bounding_boxes = None
         images = None
         loss = None
-        # self.load_checkpoint(self.get_checkpoint_file_name(2))
+        #self.load_checkpoint(self.get_checkpoint_file_name(2))
+        #self.load_checkpoint("checkpoint_ResNet_epoch_01000_t73.58_d61.49.tar")
         for epoch_num in range(self.total_num_of_epochs):
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
@@ -193,7 +194,7 @@ class Heart_BBox_Neural_Network():
             self.model_save_dir, file_name), map_location=self.device)
         self.model.load_state_dict(checkpoint["model_state_dict"])
         self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
-        self.model.eval()
+        self.model.train()
 
     def get_training_set_accuracy(self):
         total_IOU = 0
@@ -240,7 +241,7 @@ class Heart_BBox_Neural_Network():
         return self.training_set_accuracies
 
 
-MODEL_ID = "ResNet"
+MODEL_ID = "ResNet2nditer"
 model = Heart_BBox_Neural_Network(MODEL_ID)
 
 
