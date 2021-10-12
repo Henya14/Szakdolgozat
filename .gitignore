@@ -2,7 +2,3 @@
 /output/
 /__pycache__/
 /model/
-/Dokumentum/
-con_reader.py
-dicom_reader.py
-etlstream.py
