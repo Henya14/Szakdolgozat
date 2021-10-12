@@ -9,7 +9,7 @@ import scipy.io
 from matplotlib import pyplot as plt, patches
 import numpy as np
 import json
-from Datasources import Datasource
+from datasources import Datasource
 import copy
 from tkinter import Button, Label, Tk, Canvas, Frame, Text
 from PIL import ImageTk, Image
