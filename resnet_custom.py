@@ -1,6 +1,6 @@
 from torch import nn
 
-from ResNet_Modules import ResNet_Convolutional_Network, ResNet_FC_Network
+from resnet_modules import ResNet_Convolutional_Network, ResNet_FC_Network
 
 
 class Custom_ResNet(nn.Module):

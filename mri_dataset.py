@@ -1,11 +1,11 @@
 import albumentations as alb
 from torch.utils.data import Dataset
-from Datasources import Datasource
-import Constants
+from datasources import Datasource
+import constants
 import os
 import numpy as np
 import json
-from BoundingBoxConverters import convert_bbox_to_coco, convert_coco_to_yolo
+from bounding_box_converters import convert_bbox_to_coco, convert_coco_to_yolo
 import torch
 
 

@@ -6,14 +6,13 @@ from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
-from Custom_ResNet import Custom_ResNet
-from DatasetInitialisers import init_stacom2019_datasets
-from BoundingBoxConverters import convert_yolo_to_coco
-from Custom_VGG_16 import Custom_VGG_16
-import Constants
+from resnet_custom import Custom_ResNet
+from dataset_initialisers import init_stacom2019_datasets
+from bounding_box_converters import convert_yolo_to_coco
+from vgg_16_custom import Custom_VGG_16
+import constants
 import logging
-from Bounding_Box_Utils import make_point_closer_to_the_origin_the_first_one
-from Bounding_Box_Utils import intersection_over_union
+from bounding_box_utils import make_point_closer_to_the_origin_the_first_one, intersection_over_union
 import json
 
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
@@ -34,8 +33,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
         ax.set_axis_off()
         if IOUs:
             ax.set_title(f'{IOUs[i]:.2f}')
-        plt.imshow(images[i, :, :, :].reshape(Constants.NN_IMAGE_INPUT_HEIGHT,
-                   Constants.NN_IMAGE_INPUT_WIDTH), interpolation="nearest")
+        plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_HEIGHT,
+                   constants.NN_IMAGE_INPUT_WIDTH), interpolation="nearest")
         pred_bbox = make_point_closer_to_the_origin_the_first_one(
             pred_bboxes[i, :])
         actual_bbox = make_point_closer_to_the_origin_the_first_one(

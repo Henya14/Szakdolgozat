@@ -1,7 +1,7 @@
 import numpy as np
-import Constants
-from MRIDataset import MRIDataset
-from Datasources import Datasource
+import constants
+from mri_dataset import MRIDataset
+from datasources import Datasource
 
 def init_stacom2019_datasets():
     patients: np.ndarray = np.array(

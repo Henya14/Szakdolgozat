@@ -1,5 +1,5 @@
-from VGG_Convolutional_Module import VGG_Convolutional_Module
-from VGG_FC_Module import VGG_FC_Module
+from vgg_convolutional_module import VGG_Convolutional_Module
+from vgg_fc_module import VGG_FC_Module
 from torch import nn
 
 class Custom_VGG_16(nn.Module):
