@@ -17,10 +17,10 @@ class MRIDataset(Dataset):
         self.transform = alb.Compose([
             alb.RandomRotate90(),
             alb.RandomScale(),
-            alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_HEIGHT,
-                                        constants.NN_IMAGE_INPUT_HEIGHT, p=0.9),
-            alb.Resize(constants.NN_IMAGE_INPUT_HEIGHT,
-                       constants.NN_IMAGE_INPUT_WIDTH)
+            alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
+                                        constants.NN_IMAGE_INPUT_SIZE, p=0.9),
+            alb.Resize(constants.NN_IMAGE_INPUT_SIZE,
+                       constants.NN_IMAGE_INPUT_SIZE),
         ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
 
     def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
@@ -55,9 +55,10 @@ class MRIDataset(Dataset):
         bbox = transform_result["bboxes"][0]
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
-            (-1, constants.NN_IMAGE_INPUT_HEIGHT, constants.NN_IMAGE_INPUT_WIDTH))
+            (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
         boundingbox = torch.tensor(convert_coco_to_yolo(bbox)).float()
-        return {"boundingbox": boundingbox, "image": image}
+
+        return {"boundingbox": boundingbox / constants.NN_IMAGE_INPUT_SIZE, "image": image}
 
     def get_patient_number_from_file_name(self, file_name: str) -> int:
         return int((file_name.split("_")[0]).split("patient")[1])

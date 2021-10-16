@@ -33,8 +33,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
         ax.set_axis_off()
         if IOUs:
             ax.set_title(f'{IOUs[i]:.2f}')
-        plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_HEIGHT,
-                   constants.NN_IMAGE_INPUT_WIDTH), interpolation="nearest")
+        plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_SIZE,
+                   constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
         pred_bbox = make_point_closer_to_the_origin_the_first_one(
             pred_bboxes[i, :])
         actual_bbox = make_point_closer_to_the_origin_the_first_one(
