@@ -56,7 +56,7 @@ class MRIDataset(Dataset):
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
             (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
-        boundingbox = torch.tensor(convert_coco_to_yolo(bbox)).float()
+        boundingbox = torch.tensor(bbox).float()
 
         return {"boundingbox": boundingbox / constants.NN_IMAGE_INPUT_SIZE, "image": image}
 
