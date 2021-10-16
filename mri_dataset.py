@@ -7,6 +7,7 @@ import numpy as np
 import json
 from bounding_box_converters import convert_bbox_to_coco, convert_coco_to_yolo
 import torch
+import normalisers
 
 
 class MRIDataset(Dataset):
@@ -21,6 +22,7 @@ class MRIDataset(Dataset):
                                         constants.NN_IMAGE_INPUT_SIZE, p=0.9),
             alb.Resize(constants.NN_IMAGE_INPUT_SIZE,
                        constants.NN_IMAGE_INPUT_SIZE),
+            alb.Normalize()
         ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
 
     def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
@@ -56,9 +58,9 @@ class MRIDataset(Dataset):
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
             (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
-        boundingbox = torch.tensor(bbox).float()
+        boundingbox = normalisers.normalize_bbox(torch.tensor(bbox).float())
 
-        return {"boundingbox": boundingbox / constants.NN_IMAGE_INPUT_SIZE, "image": image}
+        return {"boundingbox": boundingbox, "image": image}
 
     def get_patient_number_from_file_name(self, file_name: str) -> int:
         return int((file_name.split("_")[0]).split("patient")[1])

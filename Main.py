@@ -14,7 +14,7 @@ import constants
 import logging
 from bounding_box_utils import make_point_closer_to_the_origin_the_first_one, intersection_over_union
 import json
-
+import normalisers
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
 log = logging.getLogger(__name__)
@@ -39,12 +39,12 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
             pred_bboxes[i, :])
         actual_bbox = make_point_closer_to_the_origin_the_first_one(
             actual_bboxes[i, :])
-        coco_pred_bbox = convert_yolo_to_coco(pred_bbox)
-        coco_actual_bbox = convert_yolo_to_coco(actual_bbox)
-        ax.add_patch(patches.Rectangle((coco_actual_bbox[0], coco_actual_bbox[1]), width=coco_actual_bbox[2],
-                                       height=coco_actual_bbox[3], edgecolor="g", facecolor='none', linewidth=0.2))
-        ax.add_patch(patches.Rectangle((coco_pred_bbox[0], coco_pred_bbox[1]), width=coco_pred_bbox[2],
-                                       height=coco_pred_bbox[3], edgecolor="r", facecolor='none', linewidth=0.2))
+        denormalized_pred_bbox = normalisers.denormalize_bbox(pred_bbox)
+        denormalized_actual_bbox = normalisers.denormalize_bbox(actual_bbox)
+        ax.add_patch(patches.Rectangle((denormalized_actual_bbox[0], denormalized_actual_bbox[1]), width=denormalized_actual_bbox[2],
+                                       height=denormalized_actual_bbox[3], edgecolor="g", facecolor='none', linewidth=0.2))
+        ax.add_patch(patches.Rectangle((denormalized_pred_bbox[0], denormalized_pred_bbox[1]), width=denormalized_pred_bbox[2],
+                                       height=denormalized_pred_bbox[3], edgecolor="r", facecolor='none', linewidth=0.2))
     #figure = plt.gcf()
     #figure.set_size_inches(8, 6)
     #plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
