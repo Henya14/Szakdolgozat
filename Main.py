@@ -63,7 +63,7 @@ class HeartBBoxNeuralNetwork():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 50
-        self.total_num_of_epochs = 2000
+        self.total_num_of_epochs = 1000
         self.learning_rate = 0.0001
         self.momentum = 0.9
         self.model = CustomResNet().to(self.device)
