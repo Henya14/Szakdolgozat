@@ -5,7 +5,7 @@ import constants
 import os
 import numpy as np
 import json
-from bounding_box_converters import convert_bbox_to_coco, convert_coco_to_yolo
+from bounding_box_converters import convert_bbox_to_coco
 import torch
 import normalisers
 
