@@ -6,7 +6,7 @@ from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
-from bounding_box_converters import convert_coco_to_pascal
+from bounding_box_converters import convert_coco_to_pascal, convert_yolo_to_coco
 from resnet_custom import CustomResNet
 from dataset_initialisers import init_stacom2019_datasets
 import constants
@@ -34,8 +34,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
             ax.set_title(f'{IOUs[i]:.2f}')
         plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_SIZE,
                    constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
-        pred_bbox = pred_bboxes[i, :]
-        actual_bbox = actual_bboxes[i, :]
+        pred_bbox = convert_yolo_to_coco(pred_bboxes[i, :])
+        actual_bbox = convert_yolo_to_coco(actual_bboxes[i, :])
         denormalized_pred_bbox = normalisers.denormalize_bbox(pred_bbox)
         denormalized_actual_bbox = normalisers.denormalize_bbox(actual_bbox)
         ax.add_patch(patches.Rectangle((denormalized_actual_bbox[0], denormalized_actual_bbox[1]), width=denormalized_actual_bbox[2],
@@ -63,7 +63,7 @@ class HeartBBoxNeuralNetwork():
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 50
         self.total_num_of_epochs = 1000
-        self.learning_rate = 0.0001
+        self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = CustomResNet().to(self.device)
         self.loss_function = nn.MSELoss()
@@ -237,7 +237,7 @@ class HeartBBoxNeuralNetwork():
         return self.training_set_accuracies
 
 
-MODEL_ID = "ResNet2nditer"
+MODEL_ID = "YoloResNet"
 model = HeartBBoxNeuralNetwork(MODEL_ID)
 
 
