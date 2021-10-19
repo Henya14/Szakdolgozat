@@ -6,7 +6,7 @@ from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
-from bounding_box_converters import convert_coco_to_yolo
+from bounding_box_converters import convert_coco_to_pascal
 from resnet_custom import CustomResNet
 from dataset_initialisers import init_stacom2019_datasets
 import constants
@@ -223,7 +223,7 @@ class HeartBBoxNeuralNetwork():
         IOUs = []
         for i in range(actual_bboxes.size()[0]):
             IOU = intersection_over_union(
-                convert_coco_to_yolo(predicted_bboxes[i]), convert_coco_to_yolo(actual_bboxes[i]))
+                convert_coco_to_pascal(predicted_bboxes[i]), convert_coco_to_pascal(actual_bboxes[i]))
             total_IOU_value += IOU
             IOUs.append(IOU)
         return total_IOU_value, IOUs
