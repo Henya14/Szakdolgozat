@@ -1,7 +1,5 @@
-import albumentations as alb
+import torch
 from matplotlib import pyplot as plt
-import os
-import json
 
 from torch.utils.data.dataloader import DataLoader
 from bounding_box_converters import convert_bbox_to_pascal, convert_coco_to_pascal, convert_coco_to_yolo
@@ -29,7 +27,7 @@ def plot_pascal_bounding_box_point_distribution(data_loader):
     plt.xlabel("X")
     plt.ylim((constants.NN_IMAGE_INPUT_SIZE, 0))
     plt.ylabel("Y")
-    plt.scatter(upper_left_x_coords, upper_left_y_coords, c='C0', label="Bal felső pontok", alpha=0.5)
+    plt.scatter(upper_left_x_coords, upper_left_y_coords, c='C0', label="Balfelső pontok", alpha=0.5)
     plt.scatter(lower_right_x_coords, lower_right_y_coords, c='C1', label="Jobb alsó pontok", alpha=0.5)
 
     plt.legend()
@@ -41,7 +39,6 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
     y_coords = []
     widths = []
     heights = []
-    areas = []
     for mini_batch_num, data in enumerate(data_loader):
         bbox = data["boundingbox"][0]
         bbox = convert_coco_to_yolo(bbox) if should_convert_to_yolo else bbox
@@ -50,7 +47,7 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
         y_coords.append(y.item())
         widths.append(width.item())
         heights.append(height.item())
-        areas.append(width.item() * height.item())
+    
     plt.xlim((0, constants.NN_IMAGE_INPUT_SIZE))
     plt.xlabel("X")
     plt.ylim((constants.NN_IMAGE_INPUT_SIZE, 0))
@@ -63,7 +60,6 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
     
     plot_hist(widths, "Hossz")
     plot_hist(heights, "Magasság")
-    plot_hist(areas, "Terület")
     
 
 
@@ -74,9 +70,20 @@ def plot_hist(data, label):
     plt.show()
     plt.close()
 
-data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, use_augmentation=False, use_normalization=False), batch_size=1)
+dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=True, use_normalization=False)
+data_loader = DataLoader(dataset, batch_size=1)
 
 plot_pascal_bounding_box_point_distribution(data_loader=data_loader)
 plot_coco_yolo_bounding_box_distributions(data_loader=data_loader)
 plot_coco_yolo_bounding_box_distributions(data_loader=data_loader, should_convert_to_yolo=True)
 
+def plot_image_pixel_distribution(data_loader):
+    pixel_means = []
+    for _, data in enumerate(data_loader):
+        image: torch.Tensor = (data["image"])[0, : ] * 255
+        mean = np.mean(image.flatten().numpy())
+        pixel_means.append(mean)
+
+    plot_hist(pixel_means, "Átlag pixel érték")
+
+plot_image_pixel_distribution(data_loader)
