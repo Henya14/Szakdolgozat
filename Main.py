@@ -8,8 +8,6 @@ from torch import nn
 import time
 from resnet_custom import CustomResNet
 from dataset_initialisers import init_stacom2019_datasets
-from bounding_box_converters import convert_yolo_to_coco
-from vgg_16_custom import CustomVGG16
 import constants
 import logging
 from bounding_box_utils import make_point_closer_to_the_origin_the_first_one, intersection_over_union
