@@ -1,4 +1,5 @@
 import torch
+from torch.functional import Tensor
 EPSILON = 0.000001
 COORDINATES_CLOSE_EPSILON = 0.1
 
@@ -72,7 +73,7 @@ def intersection_over_union(bbox_a, bbox_b):
     return (intersection) / (union + EPSILON)
 
 
-def make_point_closer_to_the_origin_the_first_one(bbox):
+def make_point_closer_to_the_origin_the_first_one(bbox:list[Tensor]):
     [x1, y1, x2, y2] = bbox
     if y1 > y2:
         if x1 > x2:
@@ -82,7 +83,7 @@ def make_point_closer_to_the_origin_the_first_one(bbox):
             return [x1, y1 - height, x2, y2 + height]
     else:
         if x1 < x2:
-            return bbox
+            return [x1, y1, x2, y2]
         else:
             width = abs(x1 - x2)
             return [x1 - width, y1, x2 + width, y2]
