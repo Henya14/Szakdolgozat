@@ -29,7 +29,7 @@ def plot_pascal_bounding_box_point_distribution(data_loader):
     plt.xlabel("X")
     plt.ylim((constants.NN_IMAGE_INPUT_SIZE, 0))
     plt.ylabel("Y")
-    plt.scatter(upper_left_x_coords, upper_left_y_coords, c='C0', label="Balfelső pontok", alpha=0.5)
+    plt.scatter(upper_left_x_coords, upper_left_y_coords, c='C0', label="Bal felső pontok", alpha=0.5)
     plt.scatter(lower_right_x_coords, lower_right_y_coords, c='C1', label="Jobb alsó pontok", alpha=0.5)
 
     plt.legend()
@@ -41,6 +41,7 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
     y_coords = []
     widths = []
     heights = []
+    areas = []
     for mini_batch_num, data in enumerate(data_loader):
         bbox = data["boundingbox"][0]
         bbox = convert_coco_to_yolo(bbox) if should_convert_to_yolo else bbox
@@ -49,7 +50,7 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
         y_coords.append(y.item())
         widths.append(width.item())
         heights.append(height.item())
-    
+        areas.append(width.item() * height.item())
     plt.xlim((0, constants.NN_IMAGE_INPUT_SIZE))
     plt.xlabel("X")
     plt.ylim((constants.NN_IMAGE_INPUT_SIZE, 0))
@@ -62,6 +63,7 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
     
     plot_hist(widths, "Hossz")
     plot_hist(heights, "Magasság")
+    plot_hist(areas, "Terület")
     
 
 
