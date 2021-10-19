@@ -11,18 +11,21 @@ import normalisers
 
 
 class MRIDataset(Dataset):
-    def __init__(self, type: Datasource, patient_numbers: np.ndarray):
+    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True):
         self.type = type
         self.data_directory = constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else constants.MICCAI2017_DATA_DIRECTORY
         self.patient_data = self.load_patient_data(patient_numbers)
-        self.transform = alb.Compose([
-            alb.RandomRotate90(),
+        self.use_normalization = use_normalization
+        augmentations = [alb.RandomRotate90(),
             alb.RandomScale(),
             alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
-                                        constants.NN_IMAGE_INPUT_SIZE, p=0.9),
+                                        constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
+        normalization = [alb.Normalize()] if use_normalization else []
+        self.transform = alb.Compose([
+            *augmentations,
             alb.Resize(constants.NN_IMAGE_INPUT_SIZE,
                        constants.NN_IMAGE_INPUT_SIZE),
-            alb.Normalize()
+            *normalization
         ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
 
     def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
@@ -30,7 +33,7 @@ class MRIDataset(Dataset):
         bounding_box_files = [f for f in os.listdir(self.data_directory) if os.path.isfile(
             os.path.join(self.data_directory, f)) if f.find("boundingbox") != -1]
         bounding_box_files = list(filter(lambda f: self.get_patient_number_from_file_name(
-            f) in patient_numbers, bounding_box_files))
+            f) in patient_numbers, bounding_box_files)) if patient_numbers else bounding_box_files
         for bf in bounding_box_files:
             file = open(os.path.join(self.data_directory, bf), "r")
             data = json.load(file)
@@ -58,7 +61,7 @@ class MRIDataset(Dataset):
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
             (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
-        boundingbox = normalisers.normalize_bbox(torch.tensor(bbox).float())
+        boundingbox = normalisers.normalize_bbox(torch.tensor(bbox).float()) if self.use_normalization else torch.tensor(bbox).float()
 
         return {"boundingbox": boundingbox, "image": image}
 
