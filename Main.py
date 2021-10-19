@@ -6,6 +6,7 @@ from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
+from bounding_box_converters import convert_coco_to_yolo
 from resnet_custom import CustomResNet
 from dataset_initialisers import init_stacom2019_datasets
 import constants
@@ -33,10 +34,8 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
             ax.set_title(f'{IOUs[i]:.2f}')
         plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_SIZE,
                    constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
-        pred_bbox = make_point_closer_to_the_origin_the_first_one(
-            pred_bboxes[i, :])
-        actual_bbox = make_point_closer_to_the_origin_the_first_one(
-            actual_bboxes[i, :])
+        pred_bbox = pred_bboxes[i, :]
+        actual_bbox = actual_bboxes[i, :]
         denormalized_pred_bbox = normalisers.denormalize_bbox(pred_bbox)
         denormalized_actual_bbox = normalisers.denormalize_bbox(actual_bbox)
         ax.add_patch(patches.Rectangle((denormalized_actual_bbox[0], denormalized_actual_bbox[1]), width=denormalized_actual_bbox[2],
@@ -113,7 +112,7 @@ class HeartBBoxNeuralNetwork():
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
                 bounding_boxes = (data["boundingbox"]).to(self.device)
-
+                
                 images = (data["image"]).to(self.device)
                 Y_pred = self.model(images)
 
@@ -220,11 +219,11 @@ class HeartBBoxNeuralNetwork():
         return (total_IOU / len(self.dev_dataset)) * 100
 
     def calculate_IOU(self, predicted_bboxes, actual_bboxes):
-        total_IOU_value = 0
+        total_IOU_value = 0.0
         IOUs = []
         for i in range(actual_bboxes.size()[0]):
             IOU = intersection_over_union(
-                predicted_bboxes[i], actual_bboxes[i]).item()
+                convert_coco_to_yolo(predicted_bboxes[i]), convert_coco_to_yolo(actual_bboxes[i]))
             total_IOU_value += IOU
             IOUs.append(IOU)
         return total_IOU_value, IOUs
