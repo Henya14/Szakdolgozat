@@ -20,12 +20,10 @@ class MRIDataset(Dataset):
             alb.RandomScale(),
             alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
                                         constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
-        normalization = [alb.Normalize()] if use_normalization else []
         self.transform = alb.Compose([
             *augmentations,
             alb.Resize(constants.NN_IMAGE_INPUT_SIZE,
                        constants.NN_IMAGE_INPUT_SIZE),
-            *normalization
         ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
 
     def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
@@ -56,7 +54,7 @@ class MRIDataset(Dataset):
         transform_result = self.transform(image=image, bboxes=coco_bboxes)
         while len(transform_result["bboxes"]) < 1:
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
-
+        
         bbox = transform_result["bboxes"][0]
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
