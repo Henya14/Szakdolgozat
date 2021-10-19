@@ -5,7 +5,7 @@ import constants
 import os
 import numpy as np
 import json
-from bounding_box_converters import convert_bbox_to_coco
+from bounding_box_converters import convert_bbox_to_coco, convert_coco_to_yolo
 import torch
 import normalisers
 
@@ -56,6 +56,7 @@ class MRIDataset(Dataset):
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
 
         bbox = transform_result["bboxes"][0]
+        bbox = convert_coco_to_yolo(bbox)
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
             (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
