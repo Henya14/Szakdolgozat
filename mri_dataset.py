@@ -17,9 +17,9 @@ class MRIDataset(Dataset):
         self.patient_data = self.load_patient_data(patient_numbers)
         self.use_normalization = use_normalization
         augmentations = [alb.RandomRotate90(),
-            alb.RandomScale(),
-            alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
-                                        constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
+                         alb.RandomScale(),
+                         alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
+                                                     constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
         self.transform = alb.Compose([
             *augmentations,
             alb.Resize(constants.NN_IMAGE_INPUT_SIZE,
@@ -46,7 +46,7 @@ class MRIDataset(Dataset):
         boundingbox = self.patient_data[index]
         image_file = open(os.path.join(
             *boundingbox["image_location"].split("\\")), "r")
-        image = np.array(json.load(image_file)) / 255
+        image = np.clip(np.array(json.load(image_file)), 0, 255) / 255
         image_file.close()
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
@@ -54,12 +54,13 @@ class MRIDataset(Dataset):
         transform_result = self.transform(image=image, bboxes=coco_bboxes)
         while len(transform_result["bboxes"]) < 1:
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
-        
+
         bbox = transform_result["bboxes"][0]
         image = torch.from_numpy(transform_result["image"]).float()
         image = image.reshape(
             (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
-        boundingbox = normalisers.normalize_bbox(torch.tensor(bbox).float()) if self.use_normalization else torch.tensor(bbox).float()
+        boundingbox = normalisers.normalize_bbox(torch.tensor(
+            bbox).float()) if self.use_normalization else torch.tensor(bbox).float()
 
         return {"boundingbox": boundingbox, "image": image}
 
