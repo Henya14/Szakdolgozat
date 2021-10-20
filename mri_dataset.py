@@ -30,6 +30,7 @@ class MRIDataset(Dataset):
             
         ], bbox_params=bbox_params)
         
+        #Separate equalization, so it is not executed multiple times in the transformation loop
         equalizations = [alb.Equalize(by_channels=False)] if use_equalization else []
         self.equalization = alb.Compose([
             *equalizations,
