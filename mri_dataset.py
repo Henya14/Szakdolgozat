@@ -1,4 +1,5 @@
 import albumentations as alb
+from albumentations.augmentations.transforms import Blur, ColorJitter
 from torch.utils.data import Dataset
 from datasources import Datasource
 import constants
@@ -20,6 +21,9 @@ class MRIDataset(Dataset):
         self.use_equalization = use_equalization
         augmentations = [alb.RandomRotate90(),
                          alb.RandomScale(),
+                         #alb.VerticalFlip(),
+                         #alb.Blur(),
+                         #alb.ColorJitter(),
                          alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
                                                      constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
         bbox_params = alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7)
@@ -31,7 +35,7 @@ class MRIDataset(Dataset):
         ], bbox_params=bbox_params)
         
         #Separate equalization, so it is not executed multiple times in the transformation loop
-        equalizations = [alb.Equalize(by_channels=False)] if use_equalization else []
+        equalizations = [alb.Equalize()] if use_equalization else []
         self.equalization = alb.Compose([
             *equalizations,
         ], bbox_params=bbox_params)
