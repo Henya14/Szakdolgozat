@@ -10,21 +10,30 @@ import torch
 import normalisers
 
 
+
 class MRIDataset(Dataset):
-    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True):
+    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True):
         self.type = type
         self.data_directory = constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else constants.MICCAI2017_DATA_DIRECTORY
         self.patient_data = self.load_patient_data(patient_numbers)
         self.use_normalization = use_normalization
+        self.use_equalization = use_equalization
         augmentations = [alb.RandomRotate90(),
                          alb.RandomScale(),
                          alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
                                                      constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
+        bbox_params = alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7)
         self.transform = alb.Compose([
             *augmentations,
             alb.Resize(constants.NN_IMAGE_INPUT_SIZE,
                        constants.NN_IMAGE_INPUT_SIZE),
-        ], bbox_params=alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7))
+            
+        ], bbox_params=bbox_params)
+        
+        equalizations = [alb.Equalize(by_channels=False)] if use_equalization else []
+        self.equalization = alb.Compose([
+            *equalizations,
+        ], bbox_params=bbox_params)
 
     def load_patient_data(self, patient_numbers: np.ndarray) -> np.ndarray:
         patient_data = []
@@ -46,23 +55,24 @@ class MRIDataset(Dataset):
         boundingbox = self.patient_data[index]
         image_file = open(os.path.join(
             *boundingbox["image_location"].split("\\")), "r")
-        image = np.clip(np.array(json.load(image_file)), 0, 255) / 255
+        image = np.clip(np.uint8(json.load(image_file)), 0, 255)
         image_file.close()
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
 
-        transform_result = self.transform(image=image, bboxes=coco_bboxes)
+        transform_result: np.array = self.transform(image=image, bboxes=coco_bboxes)
         while len(transform_result["bboxes"]) < 1:
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
-
+        if self.use_equalization:
+            transform_result: np.array = self.equalization(image= transform_result["image"], bboxes=transform_result["bboxes"])
         bbox = transform_result["bboxes"][0]
         bbox = convert_coco_to_yolo(bbox)
-        image = torch.from_numpy(transform_result["image"]).float()
+        image = torch.from_numpy(transform_result["image"]).float() / 255
         image = image.reshape(
             (-1, constants.NN_IMAGE_INPUT_SIZE, constants.NN_IMAGE_INPUT_SIZE))
         boundingbox = normalisers.normalize_bbox(torch.tensor(
             bbox).float()) if self.use_normalization else torch.tensor(bbox).float()
-
+            
         return {"boundingbox": boundingbox, "image": image}
 
     def get_patient_number_from_file_name(self, file_name: str) -> int:
