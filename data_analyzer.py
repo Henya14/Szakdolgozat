@@ -2,13 +2,13 @@ import torch
 from matplotlib import pyplot as plt
 
 from torch.utils.data.dataloader import DataLoader
-from bounding_box_converters import convert_bbox_to_pascal, convert_coco_to_pascal, convert_coco_to_yolo
+from bounding_box_converters import convert_bbox_to_pascal, convert_coco_to_pascal, convert_coco_to_yolo, convert_yolo_to_coco
 import constants
 from datasources import Datasource
 import numpy as np
 
 from mri_dataset import MRIDataset
-
+import normalisers
 
 
 def plot_pascal_bounding_box_point_distribution(data_loader):
@@ -17,7 +17,7 @@ def plot_pascal_bounding_box_point_distribution(data_loader):
     lower_right_x_coords = []
     lower_right_y_coords = []
     for mini_batch_num, data in enumerate(data_loader):
-        [x1, y1, x2, y2] = convert_coco_to_pascal(data["boundingbox"][0])
+        [x1, y1, x2, y2] = normalisers.denormalize_bbox(convert_coco_to_pascal(data["boundingbox"][0]))
         upper_left_x_coords.append(x1.item())
         upper_left_y_coords.append(y1.item())
         lower_right_x_coords.append(x2.item())
@@ -34,14 +34,15 @@ def plot_pascal_bounding_box_point_distribution(data_loader):
     plt.show()
     plt.close()
 
-def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yolo: bool = False):
+def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_coco: bool = False):
     x_coords = []
     y_coords = []
     widths = []
     heights = []
     for mini_batch_num, data in enumerate(data_loader):
         bbox = data["boundingbox"][0]
-        bbox = convert_coco_to_yolo(bbox) if should_convert_to_yolo else bbox
+        bbox = normalisers.denormalize_bbox(bbox)
+        bbox = convert_yolo_to_coco(bbox) if should_convert_to_coco else bbox
         [x, y, width, height] = bbox
         x_coords.append(x.item())
         y_coords.append(y.item())
@@ -66,6 +67,7 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_yol
 def plot_hist(data, label):
     plt.xlabel(label)
     plt.hist(data, density=True, bins=20, color="C1")
+    plt.xlim((0, constants.NN_IMAGE_INPUT_SIZE))
     #plt.plot(widths, heights, alpha=0.7)
     plt.show()
     plt.close()
@@ -73,9 +75,9 @@ def plot_hist(data, label):
 dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=True, use_normalization=False, use_equalization=True)
 data_loader = DataLoader(dataset, batch_size=1)
 
-plot_pascal_bounding_box_point_distribution(data_loader=data_loader)
-plot_coco_yolo_bounding_box_distributions(data_loader=data_loader)
-plot_coco_yolo_bounding_box_distributions(data_loader=data_loader, should_convert_to_yolo=True)
+#plot_pascal_bounding_box_point_distribution(data_loader=data_loader)
+#plot_coco_yolo_bounding_box_distributions(data_loader=data_loader)
+#plot_coco_yolo_bounding_box_distributions(data_loader=data_loader, should_convert_to_coco=True)
 
 def plot_image_pixel_distribution(data_loader):
     pixel_means = []
@@ -86,4 +88,13 @@ def plot_image_pixel_distribution(data_loader):
 
     plot_hist(pixel_means, "Átlag pixel érték")
 
-plot_image_pixel_distribution(data_loader)
+#plot_image_pixel_distribution(data_loader)
+train_patients = [n for n in range(1, 41)]
+dev_patients = [n for n in range(41, 49)]
+train_data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, patient_numbers=train_patients))
+dev_data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, patient_numbers=dev_patients))
+
+#plot_image_pixel_distribution(train_data_loader)
+plot_coco_yolo_bounding_box_distributions(data_loader=train_data_loader, should_convert_to_coco=False)
+#plot_image_pixel_distribution(dev_data_loader)
+plot_coco_yolo_bounding_box_distributions(data_loader=dev_data_loader, should_convert_to_coco=False)
