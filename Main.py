@@ -36,7 +36,6 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
                    constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
         pred_bbox = convert_yolo_to_coco(normalisers.denormalize_bbox(pred_bboxes[i, :]))
         actual_bbox = convert_yolo_to_coco(normalisers.denormalize_bbox(actual_bboxes[i, :]))
-        print(actual_bbox)
         denormalized_pred_bbox = normalisers.denormalize_bbox(pred_bbox)
         denormalized_actual_bbox = normalisers.denormalize_bbox(actual_bbox)
         ax.add_patch(patches.Rectangle((denormalized_actual_bbox[0], denormalized_actual_bbox[1]), width=denormalized_actual_bbox[2],
@@ -63,15 +62,16 @@ class HeartBBoxNeuralNetwork():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 50
-        self.total_num_of_epochs = 1000
-        self.learning_rate = 0.0001
+        self.total_num_of_epochs = 2499
+        self.learning_rate = 0.001
         self.momentum = 0.9
         self.model = CustomResNet().to(self.device)
-        self.loss_function = nn.MSELoss()
+        self.loss_function = nn.HuberLoss(delta=0.5)
         #self.optimizer = torch.optim.Adam(
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
+        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=500)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 10
         self.save_interval = 50
@@ -115,10 +115,10 @@ class HeartBBoxNeuralNetwork():
                 bounding_boxes = (data["boundingbox"]).to(self.device)
                 
                 images = (data["image"]).to(self.device)
+                self.optimizer.zero_grad()
                 Y_pred = self.model(images)
 
                 loss = self.loss_function(Y_pred, bounding_boxes)
-                self.optimizer.zero_grad()
                 loss.backward()
                 self.optimizer.step()
 
@@ -155,7 +155,7 @@ class HeartBBoxNeuralNetwork():
                 if training_set_accuracy:
                     log.error(
                         f'training set accuracy: {training_set_accuracy:.2f}%')
-
+        self.lr_scheduler.step()
         with torch.no_grad():
             self.save(self.train_end_save_file_name)
             self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
