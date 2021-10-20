@@ -34,8 +34,9 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
             ax.set_title(f'{IOUs[i]:.2f}')
         plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_SIZE,
                    constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
-        pred_bbox = convert_yolo_to_coco(pred_bboxes[i, :])
-        actual_bbox = convert_yolo_to_coco(actual_bboxes[i, :])
+        pred_bbox = convert_yolo_to_coco(normalisers.denormalize_bbox(pred_bboxes[i, :]))
+        actual_bbox = convert_yolo_to_coco(normalisers.denormalize_bbox(actual_bboxes[i, :]))
+        print(actual_bbox)
         denormalized_pred_bbox = normalisers.denormalize_bbox(pred_bbox)
         denormalized_actual_bbox = normalisers.denormalize_bbox(actual_bbox)
         ax.add_patch(patches.Rectangle((denormalized_actual_bbox[0], denormalized_actual_bbox[1]), width=denormalized_actual_bbox[2],
