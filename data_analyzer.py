@@ -70,7 +70,7 @@ def plot_hist(data, label):
     plt.show()
     plt.close()
 
-dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=True, use_normalization=False)
+dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=True, use_normalization=False, use_equalization=True)
 data_loader = DataLoader(dataset, batch_size=1)
 
 plot_pascal_bounding_box_point_distribution(data_loader=data_loader)
@@ -80,8 +80,8 @@ plot_coco_yolo_bounding_box_distributions(data_loader=data_loader, should_conver
 def plot_image_pixel_distribution(data_loader):
     pixel_means = []
     for _, data in enumerate(data_loader):
-        image: torch.Tensor = (data["image"])[0, : ] * 255
-        mean = np.mean(image.flatten().numpy())
+        image: torch.Tensor = (data["image"])[0, : ] 
+        mean = image.mean().item()
         pixel_means.append(mean)
 
     plot_hist(pixel_means, "Átlag pixel érték")
