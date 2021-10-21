@@ -60,11 +60,11 @@ class MRIDataset(Dataset):
         boundingbox = self.patient_data[index]
         image_file = open(os.path.join(
             *boundingbox["image_location"].split("\\")), "r")
-        image = np.clip(np.uint8(json.load(image_file)), 0, 255)
+        image = np.array(json.load(image_file))
+        image = np.uint8((image / image.max()) * 255)
         image_file.close()
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
-
         transform_result: np.array = self.transform(image=image, bboxes=coco_bboxes)
         while len(transform_result["bboxes"]) < 1:
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
