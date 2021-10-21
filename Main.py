@@ -65,9 +65,9 @@ class HeartBBoxNeuralNetwork():
         self.total_num_of_epochs = 1999
         self.learning_rate = 0.001
         self.momentum = 0.9
-        #self.model = CustomResNet().to(self.device)
+        self.model = CustomResNet().to(self.device)
         self.loss_function = nn.HuberLoss(delta=0.5)
-        self.loss_function = nn.MSELoss()
+        #self.loss_function = nn.MSELoss()
         #self.optimizer = torch.optim.Adam(
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
