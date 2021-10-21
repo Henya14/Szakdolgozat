@@ -6,7 +6,7 @@ from matplotlib import image, pyplot as plt, patches
 from torch.utils.data import DataLoader
 from torch import nn
 import time
-from bounding_box_converters import convert_coco_to_pascal, convert_yolo_to_coco
+from bounding_box_converters import convert_yolo_to_coco, convert_yolo_to_pascal
 from resnet_custom import CustomResNet
 from dataset_initialisers import init_stacom2019_datasets
 import constants
@@ -62,11 +62,11 @@ class HeartBBoxNeuralNetwork():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 50
-        self.total_num_of_epochs = 2499
+        self.total_num_of_epochs = 1999
         self.learning_rate = 0.001
         self.momentum = 0.9
         self.model = CustomResNet().to(self.device)
-        self.loss_function = nn.HuberLoss(delta=0.5)
+        self.loss_function = nn.MSELoss()
         #self.optimizer = torch.optim.Adam(
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
@@ -224,7 +224,7 @@ class HeartBBoxNeuralNetwork():
         IOUs = []
         for i in range(actual_bboxes.size()[0]):
             IOU = intersection_over_union(
-                convert_coco_to_pascal(predicted_bboxes[i]), convert_coco_to_pascal(actual_bboxes[i]))
+                convert_yolo_to_pascal(predicted_bboxes[i]), convert_yolo_to_pascal(actual_bboxes[i]))
             total_IOU_value += IOU
             IOUs.append(IOU)
         return total_IOU_value, IOUs
