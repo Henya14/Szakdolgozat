@@ -21,9 +21,9 @@ class MRIDataset(Dataset):
         augmentations = [alb.RandomRotate90(),
                          alb.RandomScale(),
                          alb.VerticalFlip(),
-                         #alb.Blur(),
-                         #alb.ColorJitter(),
-                         #alb.Sharpen(),
+                         alb.Blur(),
+                         alb.ColorJitter(),
+                         alb.Sharpen(),
                          alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
                                                      constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
         bbox_params = alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7)
@@ -65,14 +65,11 @@ class MRIDataset(Dataset):
         image_file.close()
 
         coco_bboxes = [convert_bbox_to_coco(boundingbox)]
-        if self.use_equalization:
-            transform_result: np.array = self.equalization(image=image, bboxes=coco_bboxes)
-            transform_result: np.array = self.transform(image= transform_result["image"], bboxes=transform_result["bboxes"])
-        else: 
-            transform_result: np.array = self.transform(image=image, bboxes=coco_bboxes)
-
+        transform_result: np.array = self.transform(image=image, bboxes=coco_bboxes)
         while len(transform_result["bboxes"]) < 1:
             transform_result = self.transform(image=image, bboxes=coco_bboxes)
+        if self.use_equalization:
+            transform_result: np.array = self.equalization(image= transform_result["image"], bboxes=transform_result["bboxes"])
         bbox = transform_result["bboxes"][0]
         bbox = convert_coco_to_yolo(bbox)
         image = torch.from_numpy(transform_result["image"]).float() / 255
