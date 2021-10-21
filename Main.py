@@ -47,10 +47,10 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
     #plt.savefig(f'output/output_epoch{str(epoch_num).zfill(5)}_{time.time()}.png', dpi = 200)
     if(not os.path.exists(save_dir)):
         os.mkdir(save_dir)
-    loss = f'{loss:.2f}'
+    loss = f'{loss:.5f}'
     fig.tight_layout()
-    log.error(os.path.join(
-        save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'))
+    #log.error(os.path.join(
+    #    save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'))
     plt.savefig(os.path.join(
         save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=200)
     plt.close()
@@ -61,7 +61,7 @@ class HeartBBoxNeuralNetwork():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 50
+        self.batch_size = 150
         self.total_num_of_epochs = 1999
         self.learning_rate = 0.001
         self.momentum = 0.9
@@ -74,7 +74,7 @@ class HeartBBoxNeuralNetwork():
         self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=500)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 10
-        self.save_interval = 50
+        self.save_interval = 25
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
         self.losses = []
@@ -113,7 +113,7 @@ class HeartBBoxNeuralNetwork():
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
                 bounding_boxes = (data["boundingbox"]).to(self.device)
-                
+                    
                 images = (data["image"]).to(self.device)
                 self.optimizer.zero_grad()
                 Y_pred = self.model(images)
@@ -126,7 +126,7 @@ class HeartBBoxNeuralNetwork():
                 dev_set_accuracy = None
                 training_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
-                    dev_set_accuracy = self.get_dev_set_accuracy()
+                    dev_set_accuracy = self.get_dev_set_accuracy(epoch_num)
                     self.dev_set_accuracies.append(dev_set_accuracy)
                     training_set_accuracy = self.get_training_set_accuracy()
                     self.training_set_accuracies.append(training_set_accuracy)
@@ -149,7 +149,7 @@ class HeartBBoxNeuralNetwork():
                 log.error(
                     f'elapsed time: {elapsed_minutes:.2f}m remaining: {approx_remaining_time:.2f}m epoch: {epoch_num + 1}/{self.total_num_of_epochs}')
                 log.error(
-                    f'loss: {loss:.2f} last batch accuracy: {last_batch_accuracy:.2f}% ')
+                    f'loss: {loss:.5f} last batch accuracy: {last_batch_accuracy:.2f}% ')
                 if dev_set_accuracy:
                     log.error(f'dev set accuracy: {dev_set_accuracy:.2f}%')
                 if training_set_accuracy:
@@ -206,16 +206,16 @@ class HeartBBoxNeuralNetwork():
 
         return (total_IOU / len(self.train_dataset)) * 100
 
-    def get_dev_set_accuracy(self):
+    def get_dev_set_accuracy(self, epoch_num = 0):
         total_IOU = 0
         for mini_batch_num, data in enumerate(self.dev_data_loader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
             images = (data["image"]).to(self.device)
             Y_pred = self.model(images)
 
-            IOU, _ = self.calculate_IOU(
+            IOU, IOUs = self.calculate_IOU(
                 Y_pred.to("cpu"), bounding_boxes.to("cpu"))
-            #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss=0, id=mini_batch_num, IOUs=IOUs)
+            save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num, loss=0, id=f'dev_set_acc_{mini_batch_num}', IOUs=IOUs)
             total_IOU += IOU
         return (total_IOU / len(self.dev_dataset)) * 100
 
