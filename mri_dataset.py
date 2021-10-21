@@ -21,9 +21,9 @@ class MRIDataset(Dataset):
         augmentations = [alb.RandomRotate90(),
                          alb.RandomScale(),
                          alb.VerticalFlip(),
-                         alb.Blur(),
-                         alb.ColorJitter(),
-                         alb.Sharpen(),
+                         #alb.Blur(),
+                         #alb.ColorJitter(),
+                         #alb.Sharpen(),
                          alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
                                                      constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
         bbox_params = alb.BboxParams(format="coco", label_fields=[], min_visibility=0.7)
