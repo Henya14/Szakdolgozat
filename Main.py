@@ -126,7 +126,7 @@ class HeartBBoxNeuralNetwork():
                 dev_set_accuracy = None
                 training_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
-                    dev_set_accuracy = self.get_dev_set_accuracy(epoch_num).item()
+                    dev_set_accuracy = self.get_dev_set_accuracy(epoch_num + 1).item()
                     self.dev_set_accuracies.append(dev_set_accuracy)
                     training_set_accuracy = self.get_training_set_accuracy().item()
                     self.training_set_accuracies.append(training_set_accuracy)
