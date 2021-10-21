@@ -10,8 +10,8 @@ def init_stacom2019_datasets():
     test_patients = [*[n for n in range(24, 31)], 56]
     train_patients = [*[n for n in range(1, 17)], *[n for n in range(31, 44)], *[n for n in range(45, 56)]]
 
-    train_dataset = MRIDataset(Datasource.STACOM2019, train_patients, use_equalization=True)
-    dev_dataset = MRIDataset(Datasource.STACOM2019, dev_patients, use_augmentation=False, use_equalization=True)
-    test_dataset = MRIDataset(Datasource.STACOM2019, test_patients, use_augmentation=False, use_equalization=True)
+    train_dataset = MRIDataset(Datasource.STACOM2019, train_patients, use_equalization=True, use_normalization=False)
+    dev_dataset = MRIDataset(Datasource.STACOM2019, dev_patients, use_augmentation=False, use_equalization=True, use_normalization=False)
+    test_dataset = MRIDataset(Datasource.STACOM2019, test_patients, use_augmentation=False, use_equalization=True, use_normalization=False)
 
     return train_dataset, dev_dataset, test_dataset
