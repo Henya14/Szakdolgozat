@@ -67,7 +67,7 @@ def plot_coco_yolo_bounding_box_distributions(data_loader, should_convert_to_coc
 def plot_hist(data, label):
     plt.xlabel(label)
     plt.hist(data, density=True, bins=20, color="C1")
-    plt.xlim((0, constants.NN_IMAGE_INPUT_SIZE))
+    #plt.xlim((0, constants.NN_IMAGE_INPUT_SIZE))
     #plt.plot(widths, heights, alpha=0.7)
     plt.show()
     plt.close()
@@ -91,10 +91,10 @@ def plot_image_pixel_distribution(data_loader):
 #plot_image_pixel_distribution(data_loader)
 train_patients = [n for n in range(1, 41)]
 dev_patients = [n for n in range(41, 49)]
-train_data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, patient_numbers=train_patients))
-dev_data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, patient_numbers=dev_patients))
+train_data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, patient_numbers=train_patients, use_equalization=False))
+dev_data_loader = DataLoader(MRIDataset(Datasource.STACOM2019, patient_numbers=dev_patients, use_augmentation=False, use_equalization=False))
 
-#plot_image_pixel_distribution(train_data_loader)
-plot_coco_yolo_bounding_box_distributions(data_loader=train_data_loader, should_convert_to_coco=False)
-#plot_image_pixel_distribution(dev_data_loader)
-plot_coco_yolo_bounding_box_distributions(data_loader=dev_data_loader, should_convert_to_coco=False)
+plot_image_pixel_distribution(train_data_loader)
+#plot_coco_yolo_bounding_box_distributions(data_loader=train_data_loader, should_convert_to_coco=False)
+plot_image_pixel_distribution(dev_data_loader)
+#plot_coco_yolo_bounding_box_distributions(data_loader=dev_data_loader, should_convert_to_coco=False)
