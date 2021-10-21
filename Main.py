@@ -68,7 +68,7 @@ class HeartBBoxNeuralNetwork():
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 20
         self.total_num_of_epochs = 1999
-        self.learning_rate = 0.001
+        self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = CustomVGG16().to(self.device)
         #self.loss_function = nn.HuberLoss(delta=0.5)
