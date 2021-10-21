@@ -14,6 +14,7 @@ import logging
 from bounding_box_utils import make_point_closer_to_the_origin_the_first_one, intersection_over_union
 import json
 import normalisers
+from vgg_16_custom import CustomVGG16
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
 log = logging.getLogger(__name__)
@@ -34,8 +35,12 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
             ax.set_title(f'{IOUs[i]:.2f}')
         plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_SIZE,
                    constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
-        pred_bbox = convert_yolo_to_coco(normalisers.denormalize_bbox(pred_bboxes[i, :]))
-        actual_bbox = convert_yolo_to_coco(normalisers.denormalize_bbox(actual_bboxes[i, :]))
+        pred_bbox = pred_bboxes[i, :]
+        #pred_bbox = normalisers.denormalize_bbox(pred_bboxes[i, :])
+        pred_bbox = convert_yolo_to_coco(pred_bbox)
+        #actual_bbox = normalisers.denormalize_bbox(actual_bboxes[i, :])
+        actual_bbox = actual_bboxes[i, :]
+        actual_bbox = convert_yolo_to_coco(actual_bbox)
         denormalized_pred_bbox = normalisers.denormalize_bbox(pred_bbox)
         denormalized_actual_bbox = normalisers.denormalize_bbox(actual_bbox)
         ax.add_patch(patches.Rectangle((denormalized_actual_bbox[0], denormalized_actual_bbox[1]), width=denormalized_actual_bbox[2],
@@ -61,13 +66,13 @@ class HeartBBoxNeuralNetwork():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 50
+        self.batch_size = 20
         self.total_num_of_epochs = 1999
         self.learning_rate = 0.001
         self.momentum = 0.9
-        self.model = CustomResNet().to(self.device)
-        self.loss_function = nn.HuberLoss(delta=0.5)
-        #self.loss_function = nn.MSELoss()
+        self.model = CustomVGG16().to(self.device)
+        #self.loss_function = nn.HuberLoss(delta=0.5)
+        self.loss_function = nn.MSELoss()
         #self.optimizer = torch.optim.Adam(
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
@@ -239,7 +244,7 @@ class HeartBBoxNeuralNetwork():
         return self.training_set_accuracies
 
 
-MODEL_ID = "YoloResNet"
+MODEL_ID = "VGG_BATCH_NORM_NO_NORM"
 model = HeartBBoxNeuralNetwork(MODEL_ID)
 
 
