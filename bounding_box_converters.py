@@ -15,6 +15,10 @@ def convert_yolo_to_coco(yolo):
     [x0, y0, width, height] = yolo
     return [x0 - width/2, y0 - height /2, width, height]
 
+def convert_yolo_to_pascal(yolo):
+    [x0, y0, width, height] = yolo
+    return [x0 - width/2, y0 - height /2, x0 + width/2, y0 + height /2]
+
 def convert_bbox_to_pascal(bbox):
     (x, y) = bbox["p0"]
     height = bbox["height"]
