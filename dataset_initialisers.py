@@ -6,9 +6,9 @@ from datasources import Datasource
 def init_stacom2019_datasets():
     patients: np.ndarray = np.array(
         [n for n in range(1, constants.STACOM2019_PATIENT_COUNT + 1)])
-    train_patients = [n for n in range(1, 41)]
-    dev_patients = [n for n in range(41, 49)]
-    test_patients = [n for n in range(49, constants.STACOM2019_PATIENT_COUNT + 1)]
+    dev_patients = [*[n for n in range(17, 24)], 44]
+    test_patients = [*[n for n in range(24, 31)], 56]
+    train_patients = [*[n for n in range(1, 17)], *[n for n in range(31, 44)], *[n for n in range(45, 56)]]
 
     train_dataset = MRIDataset(Datasource.STACOM2019, train_patients, use_equalization=True)
     dev_dataset = MRIDataset(Datasource.STACOM2019, dev_patients, use_augmentation=False, use_equalization=True)
