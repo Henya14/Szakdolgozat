@@ -8,9 +8,9 @@ class CustomVGG16(nn.Module):
         self.network = nn.Sequential(
             VGGConvolutionalModule(1, 64, 2),
             VGGConvolutionalModule(64, 128, 2),
-            VGGConvolutionalModule(128, 256, 4),
-            VGGConvolutionalModule(256, 512, 4),
-            VGGConvolutionalModule(512, 512, 6),
+            VGGConvolutionalModule(128, 256, 3),
+            VGGConvolutionalModule(256, 512, 3),
+            VGGConvolutionalModule(512, 512, 3),
             nn.Flatten(),
             VGGFCModule()
         )
