@@ -7,7 +7,7 @@ def plot_train_dev_set_accuracy(train_set_accuracy, dev_set_accuracy, epochs, ti
     #plt.title(title)
     plt.xlabel("epochs")
     plt.ylabel("accuracy (%)")
-    plt.ylim([40, 100])
+    plt.ylim([35, 100])
     plt.legend()
     plt.show()
     plt.close()
@@ -22,12 +22,17 @@ epochs = [i for i in range(50, 1001, 50)]
 plot_train_dev_set_accuracy(train_set_accuracy, dev_set_accuracy, epochs, "Javított ResNet második tanítás")
 
 
-f = open("../ResNet_results.txt")
-data = json.load(f)
-f.close()
-train_set_accuracy = data["training_set_accuracies"]
-print(train_set_accuracy)
-dev_set_accuracy = data["dev_set_accuracies"]
-print(dev_set_accuracy)
-epochs = [i for i in range(50, 1001, 50)]
-plot_train_dev_set_accuracy(train_set_accuracy, dev_set_accuracy, epochs, "ResNet első tanítás")
+def plot_trainig_results(file_location, title = "", epochs =  [i for i in range(50, 1001, 50)]):
+    f = open(file_location)
+    data = json.load(f)
+    f.close()
+    train_set_accuracy = data["training_set_accuracies"]
+    print(train_set_accuracy)
+    dev_set_accuracy = data["dev_set_accuracies"]
+    print(dev_set_accuracy)
+    plot_train_dev_set_accuracy(train_set_accuracy, dev_set_accuracy, epochs, title=title)
+
+
+plot_trainig_results("../ResNet_results.txt",  "ResNet első tanítás")
+plot_trainig_results("./VGG_BATCH_NORM_NO_NORM_results.txt",  "VGG16ext első tanítás", epochs=[i for i in range(25, 2000, 25)])
+plot_trainig_results("./VGG_BATCH_NORM_NO_NORM_SECOND_ITER_results.txt",  "VGG16ext első tanítás", epochs=[i for i in range(25, 2000, 25)])
