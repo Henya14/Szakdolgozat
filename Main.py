@@ -66,8 +66,8 @@ class HeartBBoxNeuralNetwork():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 20
-        self.total_num_of_epochs = 1999
+        self.batch_size = 30
+        self.total_num_of_epochs = 2999
         self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = CustomVGG16().to(self.device)
@@ -79,7 +79,7 @@ class HeartBBoxNeuralNetwork():
            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=500)
         #self.print_interval = 40
-        self.batch_bounding_box_output_interval = 10
+        self.batch_bounding_box_output_interval = 50
         self.save_interval = 25
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
@@ -162,7 +162,8 @@ class HeartBBoxNeuralNetwork():
                     log.error(
                         f'training set accuracy: {training_set_accuracy:.2f}%')
             self.lr_scheduler.step()
-            log.error(f'learning rate: {self.lr_scheduler.get_lr()}')
+            with torch.no_grad():
+                log.error(f'learning rate: {self.lr_scheduler.get_last_lr()}')
         with torch.no_grad():
             self.save(self.train_end_save_file_name)
             self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
@@ -201,30 +202,27 @@ class HeartBBoxNeuralNetwork():
         self.model.train()
 
     def get_training_set_accuracy(self):
-        total_IOU = 0
-        for mini_batch_num, data in enumerate(self.train_data_loader):
-            bounding_boxes = (data["boundingbox"]).to(self.device)
-            images = (data["image"]).to(self.device)
-            Y_pred = self.model(images)
-            IOU, _ = self.calculate_IOU(
-                Y_pred.to("cpu"), bounding_boxes.to("cpu"))
-            #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss="train", id=mini_batch_num)
-            total_IOU += IOU
-
+        total_IOU = self.calculate_IOU_on_dataset(self.train_data_loader)
         return (total_IOU / len(self.train_dataset)) * 100
 
     def get_dev_set_accuracy(self, epoch_num = 0):
+        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader, True, epoch_num)
+        return (total_IOU / len(self.dev_dataset)) * 100
+    def calculate_IOU_on_dataset(self, dataloader: DataLoader, save_bounding_boxes: bool= False, epoch_num = 0):
         total_IOU = 0
-        for mini_batch_num, data in enumerate(self.dev_data_loader):
+        for mini_batch_num, data in enumerate(dataloader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
             images = (data["image"]).to(self.device)
             Y_pred = self.model(images)
-
             IOU, IOUs = self.calculate_IOU(
                 Y_pred.to("cpu"), bounding_boxes.to("cpu"))
-            save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num, loss=0, id=f'dev_set_acc_{mini_batch_num}', IOUs=IOUs)
+            if save_bounding_boxes:
+                save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num, loss=0, id=f'dev_set_acc_{mini_batch_num}', IOUs=IOUs)
+            #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss="train", id=mini_batch_num)
             total_IOU += IOU
-        return (total_IOU / len(self.dev_dataset)) * 100
+        return total_IOU
+
+    
 
     def calculate_IOU(self, predicted_bboxes, actual_bboxes):
         total_IOU_value = 0.0
@@ -245,7 +243,7 @@ class HeartBBoxNeuralNetwork():
         return self.training_set_accuracies
 
 
-MODEL_ID = "VGG_EXT_BN_NO_NORM_FIRST"
+MODEL_ID = "VGG_BN_NO_NORM_FIXED"
 model = HeartBBoxNeuralNetwork(MODEL_ID)
 
 
