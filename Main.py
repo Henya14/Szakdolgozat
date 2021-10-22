@@ -114,7 +114,7 @@ class HeartBBoxNeuralNetwork():
         images = None
         loss = None
         #self.load_checkpoint(self.get_checkpoint_file_name(2))
-        #self.load_checkpoint("checkpoint_ResNet_epoch_01000_t73.58_d61.49.tar")
+        #self.load_checkpoint("checkpoint_VGG_BATCH_NORM_NO_NORM_epoch_final_t84.77_d74.06.tar")
         for epoch_num in range(self.total_num_of_epochs):
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
@@ -161,7 +161,8 @@ class HeartBBoxNeuralNetwork():
                 if training_set_accuracy:
                     log.error(
                         f'training set accuracy: {training_set_accuracy:.2f}%')
-        self.lr_scheduler.step()
+            self.lr_scheduler.step()
+            log.error(f'learning rate: {self.lr_scheduler.get_lr()}')
         with torch.no_grad():
             self.save(self.train_end_save_file_name)
             self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
@@ -244,7 +245,7 @@ class HeartBBoxNeuralNetwork():
         return self.training_set_accuracies
 
 
-MODEL_ID = "VGG_BATCH_NORM_NO_NORM"
+MODEL_ID = "VGG_EXT_BN_NO_NORM_FIRST"
 model = HeartBBoxNeuralNetwork(MODEL_ID)
 
 
