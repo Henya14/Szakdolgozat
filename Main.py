@@ -77,7 +77,7 @@ class HeartBBoxNeuralNetwork():
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
-        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=500)
+        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=2000)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 50
         self.save_interval = 25
@@ -87,6 +87,7 @@ class HeartBBoxNeuralNetwork():
         self.training_set_accuracies = []
         self.dev_set_accuracies = []
         self.init_training_data()
+        
 
     def init_training_data(self):
         self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
@@ -114,7 +115,9 @@ class HeartBBoxNeuralNetwork():
         images = None
         loss = None
         #self.load_checkpoint(self.get_checkpoint_file_name(2))
-        #self.load_checkpoint("checkpoint_VGG_BATCH_NORM_NO_NORM_epoch_final_t84.77_d74.06.tar")
+        #self.load_checkpoint("checkpoint_VGG_BATCH_NORM_NO_NORM_SECOND_ITER_epoch_01900_t88.76_d79.20.tar")
+        #for pg in self.optimizer.param_groups:
+        #    pg["lr"] = 0.001
         for epoch_num in range(self.total_num_of_epochs):
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
@@ -208,7 +211,7 @@ class HeartBBoxNeuralNetwork():
     def get_dev_set_accuracy(self, epoch_num = 0):
         total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader, True, epoch_num)
         return (total_IOU / len(self.dev_dataset)) * 100
-    def calculate_IOU_on_dataset(self, dataloader: DataLoader, save_bounding_boxes: bool= False, epoch_num = 0):
+    def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool= False, epoch_num = 0):
         total_IOU = 0
         for mini_batch_num, data in enumerate(dataloader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
@@ -216,7 +219,7 @@ class HeartBBoxNeuralNetwork():
             Y_pred = self.model(images)
             IOU, IOUs = self.calculate_IOU(
                 Y_pred.to("cpu"), bounding_boxes.to("cpu"))
-            if save_bounding_boxes:
+            if should_save_bounding_boxes:
                 save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num, loss=0, id=f'dev_set_acc_{mini_batch_num}', IOUs=IOUs)
             #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss="train", id=mini_batch_num)
             total_IOU += IOU
