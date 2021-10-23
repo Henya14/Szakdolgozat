@@ -37,7 +37,7 @@ def intersection_over_union(bbox_a, bbox_b):
             lower_point = i_2 if i_2[1] < i_1[1] else i_1
             upper_point = i_4 if i_3[1] < i_4[1] else i_3
             intersection = get_area_of_bbox([*lower_point, *upper_point])
-        else:
+        elif  len(intersection_points) == 2:
             [i_1, i_2] = intersection_points
             (left_intersection, right_intersection) = (
                 i_1, i_2) if i_1[0] < i_2[0] else (i_2, i_1)
@@ -67,6 +67,8 @@ def intersection_over_union(bbox_a, bbox_b):
             width = get_width_of_box(box)
             height = get_height_of_box(box)
             intersection = width * height
+        else: 
+            return torch.tensor(0)
 
     union = (l_width * l_height) + (r_width * r_height) - intersection
 
