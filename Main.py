@@ -246,7 +246,7 @@ class HeartBBoxNeuralNetwork():
         return self.training_set_accuracies
 
 
-MODEL_ID = "VGG_BN_NO_NORM_FIXED"
+MODEL_ID = "VGG_Ext_BN_NO_NORM"
 model = HeartBBoxNeuralNetwork(MODEL_ID)
 
 

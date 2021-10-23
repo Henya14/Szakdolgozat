@@ -6,11 +6,11 @@ class CustomVGG16(nn.Module):
     def __init__(self):
         super(CustomVGG16, self).__init__()
         self.network = nn.Sequential(
-            VGGConvolutionalModule(1, 64, 2),
-            VGGConvolutionalModule(64, 128, 2),
-            VGGConvolutionalModule(128, 256, 3),
-            VGGConvolutionalModule(256, 512, 3),
-            VGGConvolutionalModule(512, 512, 3),
+            VGGConvolutionalModule(1, 64, 3),
+            VGGConvolutionalModule(64, 128, 3),
+            VGGConvolutionalModule(128, 256, 4),
+            VGGConvolutionalModule(256, 512, 4),
+            VGGConvolutionalModule(512, 512, 4),
             nn.Flatten(),
             VGGFCModule()
         )
