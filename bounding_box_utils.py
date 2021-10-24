@@ -1,3 +1,4 @@
+from typing import List
 import torch
 from torch.functional import Tensor
 EPSILON = 0.000001
@@ -75,7 +76,7 @@ def intersection_over_union(bbox_a, bbox_b):
     return (intersection) / (union + EPSILON)
 
 
-def make_point_closer_to_the_origin_the_first_one(bbox:list[Tensor]):
+def make_point_closer_to_the_origin_the_first_one(bbox:List[Tensor]):
     [x1, y1, x2, y2] = bbox
     if y1 > y2:
         if x1 > x2:
