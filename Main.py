@@ -115,7 +115,7 @@ class HeartBBoxNeuralNetwork():
         images = None
         loss = None
         #self.load_checkpoint(self.get_checkpoint_file_name(2))
-        #self.load_checkpoint("checkpoint_VGG_BATCH_NORM_NO_NORM_SECOND_ITER_epoch_01900_t88.76_d79.20.tar")
+        self.load_checkpoint("checkpoint_VGG_Ext_BN_NO_NORM_epoch_00900_t72.21_d69.77.tar")
         #for pg in self.optimizer.param_groups:
         #    pg["lr"] = 0.001
         for epoch_num in range(self.total_num_of_epochs):
