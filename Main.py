@@ -8,7 +8,7 @@ from torch import nn
 import time
 from bounding_box_converters import convert_yolo_to_coco, convert_yolo_to_pascal
 from resnet_custom import CustomResNet
-from dataset_initialisers import init_stacom2019_datasets
+from dataset_initialisers import init_Miccai2017_cross_validation_dataset, init_stacom2019_datasets
 import constants
 import logging
 from bounding_box_utils import make_point_closer_to_the_origin_the_first_one, intersection_over_union
@@ -66,8 +66,8 @@ class HeartBBoxNeuralNetwork():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 30
-        self.total_num_of_epochs = 2999
+        self.batch_size = 20
+        self.total_num_of_epochs = 1999
         self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = CustomVGG16().to(self.device)
@@ -77,7 +77,7 @@ class HeartBBoxNeuralNetwork():
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
-        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=2000)
+        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=400)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 50
         self.save_interval = 25
@@ -90,12 +90,15 @@ class HeartBBoxNeuralNetwork():
         
 
     def init_training_data(self):
+        #self.test_dataset = init_Miccai2017_cross_validation_dataset()
         self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
 
         self.train_data_loader = DataLoader(
             self.train_dataset, batch_size=self.batch_size, shuffle=True)
         self.dev_data_loader = DataLoader(
             self.dev_dataset, batch_size=self.batch_size, shuffle=True)
+        self.test_data_loader = DataLoader(
+            self.test_dataset, batch_size=self.batch_size, shuffle=True)
 
 #    def accuracy(self, Y_pred, Y):
 #        iou_sum = 0
@@ -115,7 +118,7 @@ class HeartBBoxNeuralNetwork():
         images = None
         loss = None
         #self.load_checkpoint(self.get_checkpoint_file_name(2))
-        self.load_checkpoint("checkpoint_VGG_Ext_BN_NO_NORM_epoch_00900_t72.21_d69.77.tar")
+        self.load_checkpoint("checkpoint_VGG_Ext_BN_NO_NORM_epoch_02875_t88.19_d82.45.tar")
         #for pg in self.optimizer.param_groups:
         #    pg["lr"] = 0.001
         for epoch_num in range(self.total_num_of_epochs):
@@ -211,6 +214,11 @@ class HeartBBoxNeuralNetwork():
     def get_dev_set_accuracy(self, epoch_num = 0):
         total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader, True, epoch_num)
         return (total_IOU / len(self.dev_dataset)) * 100
+
+    def get_test_set_accuracy(self):
+        total_IOU = self.calculate_IOU_on_dataset(self.test_data_loader, True)
+        return (total_IOU / len(self.test_dataset)) * 100
+
     def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool= False, epoch_num = 0):
         total_IOU = 0
         for mini_batch_num, data in enumerate(dataloader):
@@ -246,11 +254,15 @@ class HeartBBoxNeuralNetwork():
         return self.training_set_accuracies
 
 
-MODEL_ID = "VGG_Ext_BN_NO_NORM"
+MODEL_ID = "VGG_Ext_THIRD_ITER"
 model = HeartBBoxNeuralNetwork(MODEL_ID)
 
 
-
+#model.load("VGG_Ext_best_accuracy_83.pt")
+#with torch.no_grad():
+#    log.error(f'train: {model.get_training_set_accuracy()}')
+#    log.error(f'dev: {model.get_dev_set_accuracy()}')
+#    log.error(f'test: {model.get_test_set_accuracy()}')
 model.train()
 log.error(model.get_dev_set_accuracies())
 log.error(model.get_training_set_accuracies())
