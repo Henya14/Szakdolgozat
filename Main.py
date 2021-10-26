@@ -135,6 +135,7 @@ class HeartBBoxNeuralNetwork():
                 self.optimizer.step()
 
             with torch.no_grad():
+                self.model.eval()
                 dev_set_accuracy = None
                 training_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
@@ -167,13 +168,16 @@ class HeartBBoxNeuralNetwork():
                 if training_set_accuracy:
                     log.error(
                         f'training set accuracy: {training_set_accuracy:.2f}%')
+                self.model.train()
             self.lr_scheduler.step()
             with torch.no_grad():
                 log.error(f'learning rate: {self.lr_scheduler.get_last_lr()}')
         with torch.no_grad():
+            self.model.eval()
             self.save(self.train_end_save_file_name)
             self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
                         dev_set_accuracy=self.get_dev_set_accuracy())
+            self.model.train()
         log.error("Training ended")
 
     def save(self, file_name):
@@ -212,7 +216,7 @@ class HeartBBoxNeuralNetwork():
         return (total_IOU / len(self.train_dataset)) * 100
 
     def get_dev_set_accuracy(self, epoch_num = 0):
-        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader, True, epoch_num)
+        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader)
         return (total_IOU / len(self.dev_dataset)) * 100
 
     def get_test_set_accuracy(self):
