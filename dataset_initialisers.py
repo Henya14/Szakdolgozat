@@ -15,3 +15,7 @@ def init_stacom2019_datasets():
     test_dataset = MRIDataset(Datasource.STACOM2019, test_patients, use_augmentation=False, use_equalization=True, use_normalization=False)
 
     return train_dataset, dev_dataset, test_dataset
+
+
+def init_Miccai2017_cross_validation_dataset():
+    return MRIDataset(Datasource.MICCAI2017, patient_numbers=None, use_augmentation=False, use_equalization=True, use_normalization=False)
