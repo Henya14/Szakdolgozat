@@ -138,13 +138,15 @@ class HeartBBoxNeuralNetwork():
                 self.model.eval()
                 dev_set_accuracy = None
                 training_set_accuracy = None
+                test_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
                     dev_set_accuracy = self.get_dev_set_accuracy(epoch_num + 1).item()
                     self.dev_set_accuracies.append(dev_set_accuracy)
                     training_set_accuracy = self.get_training_set_accuracy().item()
+                    test_set_accuracy = self.get_test_set_accuracy().item()
                     self.training_set_accuracies.append(training_set_accuracy)
                     self.checkpoint(epoch_num + 1, loss.item(),
-                                    training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)
+                                    training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy, test_set_accuracy=test_set_accuracy)
                 if(epoch_num + 1) % self.batch_bounding_box_output_interval  == 0:
                     save_bounding_boxes(
                         pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
@@ -176,7 +178,7 @@ class HeartBBoxNeuralNetwork():
             self.model.eval()
             self.save(self.train_end_save_file_name)
             self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
-                        dev_set_accuracy=self.get_dev_set_accuracy())
+                        dev_set_accuracy=self.get_dev_set_accuracy(), test_set_accuracy=self.get_test_set_accuracy())
             self.model.train()
         log.error("Training ended")
 
@@ -189,7 +191,7 @@ class HeartBBoxNeuralNetwork():
             os.path.join(self.model_save_dir, file_name), map_location=self.device))
         self.model.eval()
 
-    def checkpoint(self, epoch, loss, training_set_accuracy, dev_set_accuracy):
+    def checkpoint(self, epoch, loss, training_set_accuracy, dev_set_accuracy, test_set_accuracy):
         torch.save({
             "epoch": epoch,
             "loss": loss,
@@ -197,9 +199,9 @@ class HeartBBoxNeuralNetwork():
             "train_set_accuracy": training_set_accuracy,
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict()
-        }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch, training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy)))
+        }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch, training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy, test_set_accuracy=test_set_accuracy)))
 
-    def get_checkpoint_file_name(self, epoch, training_set_accuracy, dev_set_accuracy):
+    def get_checkpoint_file_name(self, epoch, training_set_accuracy, dev_set_accuracy, test_set_accuracy):
         training_set_accuracy = f'{training_set_accuracy:.2f}'
         dev_set_accuracy = f'{dev_set_accuracy:.2f}'
         return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}_t{training_set_accuracy}_d{dev_set_accuracy}.tar'
