@@ -213,7 +213,7 @@ class HeartBBoxNeuralNetwork():
         return (total_IOU / len(self.train_dataset)) * 100
 
     def get_dev_set_accuracy(self, epoch_num = 0):
-        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader, True, epoch_num)
+        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader)
         return (total_IOU / len(self.dev_dataset)) * 100
     def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool= False, epoch_num = 0):
         total_IOU = 0
