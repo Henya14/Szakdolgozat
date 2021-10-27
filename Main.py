@@ -118,7 +118,7 @@ class HeartBBoxNeuralNetwork():
         images = None
         loss = None
         #self.load_checkpoint(self.get_checkpoint_file_name(2))
-        self.load_checkpoint("checkpoint_VGG_Ext_BN_NO_NORM_epoch_02875_t88.19_d82.45.tar")
+        self.load_checkpoint("checkpoint_VGG_Ext_SECOND_ITER_epoch_00100_t87.59_d83.57.tar")
         #for pg in self.optimizer.param_groups:
         #    pg["lr"] = 0.001
         for epoch_num in range(self.total_num_of_epochs):
@@ -170,6 +170,8 @@ class HeartBBoxNeuralNetwork():
                 if training_set_accuracy:
                     log.error(
                         f'training set accuracy: {training_set_accuracy:.2f}%')
+                if test_set_accuracy:
+                    log.error(f'test set accuracy: {test_set_accuracy}')
                 self.model.train()
             self.lr_scheduler.step()
             with torch.no_grad():
@@ -204,7 +206,8 @@ class HeartBBoxNeuralNetwork():
     def get_checkpoint_file_name(self, epoch, training_set_accuracy, dev_set_accuracy, test_set_accuracy):
         training_set_accuracy = f'{training_set_accuracy:.2f}'
         dev_set_accuracy = f'{dev_set_accuracy:.2f}'
-        return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}_t{training_set_accuracy}_d{dev_set_accuracy}.tar'
+        test_set_accuracy = f'{test_set_accuracy:.2f}'
+        return f'checkpoint_{self.id}_epoch_{str(epoch).zfill(5)}_t{training_set_accuracy}_d{dev_set_accuracy}_test{test_set_accuracy}.tar'
 
     def load_checkpoint(self, file_name):
         checkpoint = torch.load(os.path.join(
@@ -222,7 +225,7 @@ class HeartBBoxNeuralNetwork():
         return (total_IOU / len(self.dev_dataset)) * 100
 
     def get_test_set_accuracy(self):
-        total_IOU = self.calculate_IOU_on_dataset(self.test_data_loader, True)
+        total_IOU = self.calculate_IOU_on_dataset(self.test_data_loader)
         return (total_IOU / len(self.test_dataset)) * 100
 
     def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool= False, epoch_num = 0):
