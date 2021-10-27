@@ -62,7 +62,7 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
 
 
 class HeartBBoxNeuralNetwork():
-    def __init__(self, id, use_gpu=True) -> None:
+    def __init__(self, id, use_gpu=True, freeze_width_height = False) -> None:
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
@@ -71,6 +71,8 @@ class HeartBBoxNeuralNetwork():
         self.learning_rate = 0.00001
         self.momentum = 0.9
         self.model = CustomVGG16().to(self.device)
+        self.parameter_list_len = len(list(self.model.parameters()))
+        self.freeze_width_height = freeze_width_height
         #self.loss_function = nn.HuberLoss(delta=0.5)
         self.loss_function = nn.MSELoss()
         #self.optimizer = torch.optim.Adam(
@@ -129,9 +131,16 @@ class HeartBBoxNeuralNetwork():
                 images = (data["image"]).to(self.device)
                 self.optimizer.zero_grad()
                 Y_pred = self.model(images)
-
+                
                 loss = self.loss_function(Y_pred, bounding_boxes)
                 loss.backward()
+                if(self.freeze_width_height):
+                    for index, p in enumerate(self.model.parameters()):
+                        #Selects the last layers weight and bias
+                        if(index >= self.parameter_list_len - 2):
+                            #sets the last two elements' grad to zero
+                            with torch.no_grad():
+                                p.grad[2:4].fill_(0)
                 self.optimizer.step()
 
             with torch.no_grad():
@@ -264,7 +273,7 @@ class HeartBBoxNeuralNetwork():
 
 
 MODEL_ID = "VGG_Ext_THIRD_ITER"
-model = HeartBBoxNeuralNetwork(MODEL_ID)
+model = HeartBBoxNeuralNetwork(MODEL_ID, use_gpu=False, freeze_width_height=True)
 
 
 #model.load("VGG_Ext_best_accuracy_83.pt")
