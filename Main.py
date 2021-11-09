@@ -1,20 +1,25 @@
-import torch
-from torch.functional import Tensor
-import os
-import numpy as np
-from matplotlib import image, pyplot as plt, patches
-from torch.utils.data import DataLoader
-from torch import nn
-import time
-from bounding_box_converters import convert_yolo_to_coco, convert_yolo_to_pascal
-from resnet_custom import CustomResNet
-from dataset_initialisers import init_Miccai2017_cross_validation_dataset, init_stacom2019_datasets
-import constants
-import logging
-from bounding_box_utils import make_point_closer_to_the_origin_the_first_one, intersection_over_union
 import json
+import logging
+import os
+import time
+
+import numpy as np
+import torch
+from matplotlib import image, patches
+from matplotlib import pyplot as plt
+from torch import nn
+from torch.functional import Tensor
+from torch.utils.data import DataLoader
+
+import constants
 import normalisers
+from bounding_box_converters import (convert_yolo_to_coco,
+                                     convert_yolo_to_pascal)
+from bounding_box_utils import intersection_over_union
+from dataset_initialisers import init_stacom2019_datasets, init_whole_Miccai2017_dataset, sort_miccai2017_files_by_loss
+from resnet_custom import CustomResNet
 from vgg_16_custom import CustomVGG16
+
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
 log = logging.getLogger(__name__)
@@ -94,7 +99,7 @@ class HeartBBoxNeuralNetwork():
         
 
     def init_training_data(self):
-        self.test_dataset = init_Miccai2017_cross_validation_dataset()
+        self.test_dataset = init_whole_Miccai2017_dataset()
         #self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
 
         #self.train_data_loader = DataLoader(
@@ -275,6 +280,8 @@ class HeartBBoxNeuralNetwork():
 
     def get_training_set_accuracies(self):
         return self.training_set_accuracies
+    def get_model(self):
+        return self.model
 
 
 MODEL_ID = "RESNET_POINT_FREEZE"
@@ -282,8 +289,7 @@ model = HeartBBoxNeuralNetwork(MODEL_ID, use_gpu=True, freeze_width_height=False
 #model.load_checkpoint("checkpoint_VGG_Ext_THIRD_ITER_epoch_00250_t94.85_d87.06_test85.35.tar")
 #model.save("VGG_EXT_85_35.pt")
 
-#model.load("VGG_EXT_85_35.pt")
-model.load("ResNet_Point_Freeze_88_72.pt")
+sort_miccai2017_files_by_loss(model.get_model(), "cpu")
 
 #model.load("VGG_Ext_best_accuracy_83.pt")
 #with torch.no_grad():
