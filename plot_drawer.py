@@ -44,6 +44,7 @@ plot_trainig_results(*load_train_and_dev_set_accuracy("./RESNET_FREEZE_results.t
 plot_trainig_results(*load_train_and_dev_set_accuracy("./RESNET_FREEZE_FIXED_results.txt"),  "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 2000, 25)])
 #plot_trainig_results(*load_train_and_dev_set_accuracy("./ResNet_results.txt"),  "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 1000, 50)])
 plot_trainig_results(*load_train_and_dev_set_accuracy("./VGG_Ext_FOURTH_ITER_FREEZE_results.txt"),  "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 1401, 25)])
+plot_trainig_results(*load_train_and_dev_set_accuracy("./RESNET_POINT_FREEZE_results.txt"),  "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 2000, 25)])
 
 train, dev = load_train_and_dev_set_accuracy("./VGG_Ext_BN_NO_NORM_results.txt")
 train2, dev2 = load_train_and_dev_set_accuracy("./VGG_Ext_THIRD_ITER_results.txt")
