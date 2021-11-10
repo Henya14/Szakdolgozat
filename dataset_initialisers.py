@@ -29,7 +29,7 @@ def sort_miccai2017_files_by_loss(model: nn.Module, device: device):
     miccaiDataset = MRIDataset(Datasource.MICCAI2017, patient_numbers=None, use_augmentation=False, use_equalization=True, use_normalization=False)
     files = []
     lossfn = nn.MSELoss()
-    dataLoader = DataLoader(miccaiDataset, batch_size=5, shuffle=False)
+    dataLoader = DataLoader(miccaiDataset, batch_size=10, shuffle=False)
     for index, data in enumerate(dataLoader):
         bounding_boxes = (data["boundingbox"]).to(device)
                     
@@ -42,5 +42,5 @@ def sort_miccai2017_files_by_loss(model: nn.Module, device: device):
 
                 files.append({"file_name": file_names[i], "loss": loss.item()})
         
-    files = sorted(files, key=lambda x: x["loss"])
-    print(files)
+    files = sorted(files, key=lambda x: x["loss"], reverse=True)
+    return files
