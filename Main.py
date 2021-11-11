@@ -17,7 +17,7 @@ import normalisers
 from bounding_box_converters import (convert_yolo_to_coco,
                                      convert_yolo_to_pascal)
 from bounding_box_utils import intersection_over_union
-from dataset_initialisers import init_stacom2019_datasets, init_whole_Miccai2017_dataset, sort_miccai2017_files_by_loss
+from dataset_initialisers import init_stacom2019_datasets, init_whole_miccai2017_dataset, sort_miccai2017_files_by_loss
 from resnet_custom import CustomResNet
 from vgg_16_custom import CustomVGG16
 
@@ -106,7 +106,7 @@ class HeartBBoxNeuralNetwork():
         self.train_data_loader = DataLoader(
             self.train_dataset, batch_size=self.batch_size, shuffle=True)
         self.dev_data_loader = DataLoader(
-            self.dev_dataset, batch_size=self.batch_size, shuffle=True)
+            self.dev_dataset, batch_size=self.batch_size, shuffle=True) if self.dev_dataset else None
         self.test_data_loader = DataLoader(
             self.test_dataset, batch_size=self.batch_size, shuffle=True)
 
@@ -261,8 +261,8 @@ class HeartBBoxNeuralNetwork():
         return (total_IOU / len(self.train_dataset)) * 100
 
     def get_dev_set_accuracy(self, epoch_num = 0):
-        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader)
-        return (total_IOU / len(self.dev_dataset)) * 100
+        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader) if self.dev_data_loader else 0
+        return (total_IOU / len(self.dev_dataset)) * 100 if self.dev_data_loader else 0
 
     def get_test_set_accuracy(self):
         total_IOU = self.calculate_IOU_on_dataset(self.test_data_loader)
