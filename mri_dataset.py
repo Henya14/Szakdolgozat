@@ -13,19 +13,16 @@ import normalisers
 
 
 class MRIDataset(Dataset):
-    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True, skip_files: List[str] = []):
+    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True, include_files: List[str] = None, skip_files: List[str] = [],):
         self.type = type
         self.data_directory = constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else constants.MICCAI2017_DATA_DIRECTORY
         (self.patient_data, self.bbox_file_names) = self.load_patient_data(
-            patient_numbers, skip_files)
+            patient_numbers, include_files=include_files, skip_files=skip_files)
         self.use_normalization = use_normalization
         self.use_equalization = use_equalization
         augmentations = [alb.RandomRotate90(),
                          alb.RandomScale(),
                          alb.VerticalFlip(),
-                         # alb.Blur(),
-                         # alb.ColorJitter(),
-                         # alb.Sharpen(),
                          alb.RandomSizedBBoxSafeCrop(constants.NN_IMAGE_INPUT_SIZE,
                                                      constants.NN_IMAGE_INPUT_SIZE, p=0.9)] if use_augmentation else []
         bbox_params = alb.BboxParams(
@@ -44,13 +41,33 @@ class MRIDataset(Dataset):
             *equalizations,
         ], bbox_params=bbox_params)
 
-    def load_patient_data(self, patient_numbers: np.ndarray, skip_files: List[str]) -> np.ndarray:
+    def load_stacom_and_selected_miccai_files(self, stacom_patient_numbers, include_miccai_files):
+        bounding_box_files =  self.get_bbox_files(constants.STACOM2019_DATA_DIRECTORY)
+        bounding_box_files = self.get_files_for_patients(stacom_patient_numbers, bounding_box_files)
+        bounding_box_files2 =  self.get_bbox_files(constants.MICCAI2017_DATA_DIRECTORY, include_miccai_files)
+
+    def load_patient_data(self, patient_numbers: np.ndarray, include_files: List[str] = None, skip_files: List[str] = []) -> np.ndarray:
+        bounding_box_files = self.get_bbox_files(self.data_directory, skip_files)
+        
+        bounding_box_files = self.get_files_for_patients(patient_numbers, bounding_box_files)
+        return self.get_patient_data(bounding_box_files)
+
+    def get_bbox_files(self, data_directory, include_files: List[str] = None, skip_files: List[str] = []):
+        bounding_box_files = [f for f in os.listdir(data_directory) if os.path.isfile(
+            os.path.join(self.data_directory, f)) if f.find("boundingbox") != -1 if f not in skip_files]
+        if include_files:
+            bounding_box_files = [f for f in bounding_box_files if f in include_files] 
+        return bounding_box_files
+            
+    def get_files_for_patients(self, patient_numbers, bounding_box_files):
+        files = list(filter(lambda f: self.get_patient_number_from_file_name(
+            f) in patient_numbers, bounding_box_files)) if patient_numbers else bounding_box_files
+            
+        return files
+
+    def get_patient_data(self, bounding_box_files):
         patient_data = []
         bbox_file_names = []
-        bounding_box_files = [f for f in os.listdir(self.data_directory) if os.path.isfile(
-            os.path.join(self.data_directory, f)) if f.find("boundingbox") != -1 if f not in skip_files] 
-        bounding_box_files = list(filter(lambda f: self.get_patient_number_from_file_name(
-            f) in patient_numbers, bounding_box_files)) if patient_numbers else bounding_box_files
         for bf in bounding_box_files:
             file = open(os.path.join(self.data_directory, bf), "r")
             data = json.load(file)
