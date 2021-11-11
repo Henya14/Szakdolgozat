@@ -3,6 +3,7 @@ import logging
 import os
 from pickle import FALSE
 import time
+from typing import List
 
 import numpy as np
 import torch
@@ -17,7 +18,7 @@ import normalisers
 from bounding_box_converters import (convert_yolo_to_coco,
                                      convert_yolo_to_pascal)
 from bounding_box_utils import intersection_over_union
-from dataset_initialisers import init_stacom2019_datasets, init_whole_miccai2017_dataset, sort_miccai2017_files_by_loss
+from dataset_initialisers import init_stacom2019_datasets, init_stacom_miccai_dataset, init_whole_miccai2017_dataset, sort_miccai2017_files_by_loss
 from resnet_custom import CustomResNet
 from vgg_16_custom import CustomVGG16
 
@@ -60,7 +61,7 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
         os.mkdir(save_dir)
     loss = f'{loss:.5f}'
     fig.tight_layout()
-    #log.error(os.path.join(
+    # log.error(os.path.join(
     #    save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'))
     plt.savefig(os.path.join(
         save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=200)
@@ -68,7 +69,7 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
 
 
 class HeartBBoxNeuralNetwork():
-    def __init__(self, id, use_gpu=True, freeze_width_height = False, freeze_center_point = False) -> None:
+    def __init__(self, id, use_gpu=True, freeze_width_height=False, freeze_center_point=False, include_files: List[str] = None) -> None:
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
@@ -83,32 +84,40 @@ class HeartBBoxNeuralNetwork():
         self.freeze_center_point = freeze_center_point
         #self.loss_function = nn.HuberLoss(delta=0.5)
         self.loss_function = nn.MSELoss()
-        #self.optimizer = torch.optim.Adam(
+        # self.optimizer = torch.optim.Adam(
         #    self.model.parameters(), lr=self.learning_rate)
         self.optimizer = torch.optim.SGD(
-           self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
-        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=400)
+            self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
+        self.lr_scheduler = torch.optim.lr_scheduler.StepLR(
+            self.optimizer, step_size=400)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 50
-        self.save_interval = 25
+        self.save_interval = 50
         self.model_save_dir = "model"
         self.train_end_save_file_name = f'end_of_training_model_{self.id}.pt'
         self.losses = []
         self.training_set_accuracies = []
         self.dev_set_accuracies = []
-        self.init_training_data()
-        
+        self.init_data_with_included_files(
+            include_files=include_files) if include_files else self.init_data()
 
-    def init_training_data(self):
+    def init_data(self):
         #self.test_dataset = init_whole_Miccai2017_dataset()
         self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
+        self.init_data_loaders()
 
+    def init_data_loaders(self, shuffle=True):
         self.train_data_loader = DataLoader(
-            self.train_dataset, batch_size=self.batch_size, shuffle=True)
+            self.train_dataset, batch_size=self.batch_size, shuffle=shuffle)
         self.dev_data_loader = DataLoader(
-            self.dev_dataset, batch_size=self.batch_size, shuffle=True) if self.dev_dataset else None
+            self.dev_dataset, batch_size=self.batch_size, shuffle=shuffle) if self.dev_dataset else None
         self.test_data_loader = DataLoader(
-            self.test_dataset, batch_size=self.batch_size, shuffle=True)
+            self.test_dataset, batch_size=self.batch_size, shuffle=shuffle)
+
+    def init_data_with_included_files(self, include_files):
+        self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom_miccai_dataset(
+            include_files)
+        self.init_data_loaders()
 
     def accuracy(self, Y_pred, Y):
         iou_sum = 0
@@ -118,7 +127,7 @@ class HeartBBoxNeuralNetwork():
         print("iou_sum", iou_sum)
         return (iou_sum / num_of_samples) * 100
 
-    def train(self, should_freeze = False):
+    def train(self, should_freeze=False):
         log.error("Training started")
         if(not os.path.exists(self.model_save_dir)):
             os.mkdir(self.model_save_dir)
@@ -127,36 +136,35 @@ class HeartBBoxNeuralNetwork():
         bounding_boxes = None
         images = None
         loss = None
-        #self.load_checkpoint(self.get_checkpoint_file_name(2))
-        self.load_checkpoint("checkpoint_RESNET_FREEZE_FIXED_epoch_01975_t92.11_d87.70_test85.57.tar")
+
         for pg in self.optimizer.param_groups:
             pg["lr"] = 0.001
-        
+
         if(should_freeze):
             for index, p in enumerate(self.model.parameters()):
                 if p.size()[0] == 512:
                     break
                 p.requires_grad = False
-    
+
         if(self.freeze_width_height or self.freeze_center_point):
             print(self.model)
             for index, p in enumerate(self.model.parameters()):
                 print(p.size())
                 print(p.requires_grad)
-                #Selects the first two layers weight and bias
+                # Selects the first two layers weight and bias
                 if(index < 2 and self.freeze_center_point):
                     with torch.no_grad():
                         p.requires_grad = False
-                #Selects the last two layers weight and bias
+                # Selects the last two layers weight and bias
                 if(index >= self.parameter_list_len - 2 and self.freeze_width_height):
-                    #sets the last two elements' grad to zero
+                    # sets the last two elements' grad to zero
                     with torch.no_grad():
                         p.requires_grad = False
         for epoch_num in range(self.total_num_of_epochs):
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
                 bounding_boxes = (data["boundingbox"]).to(self.device)
-                    
+
                 images = (data["image"]).to(self.device)
                 self.optimizer.zero_grad()
                 Y_pred = self.model(images)
@@ -164,14 +172,14 @@ class HeartBBoxNeuralNetwork():
                 loss.backward()
                 if(self.freeze_width_height or self.freeze_center_point):
                     for index, p in enumerate(self.model.parameters()):
-                        #Selects the last layers weight and bias
+                        # Selects the last layers weight and bias
                         if(index >= self.parameter_list_len - 2):
-                            #sets the last two elements' grad to zero
+                            # sets the last two elements' grad to zero
                             with torch.no_grad():
                                 if self.freeze_width_height:
                                     p.grad[2:4].fill_(0)
                                 if self.freeze_center_point:
-                                     p.grad[0:2].fill_(0)
+                                    p.grad[0:2].fill_(0)
                 self.optimizer.step()
 
             with torch.no_grad():
@@ -180,14 +188,15 @@ class HeartBBoxNeuralNetwork():
                 training_set_accuracy = None
                 test_set_accuracy = None
                 if (epoch_num + 1) % self.save_interval == 0:
-                    dev_set_accuracy = self.get_dev_set_accuracy(epoch_num + 1).item()
+                    dev_set_accuracy = self.get_dev_set_accuracy(
+                        epoch_num + 1).item() if self.dev_data_loader else 0
                     self.dev_set_accuracies.append(dev_set_accuracy)
                     training_set_accuracy = self.get_training_set_accuracy().item()
                     test_set_accuracy = self.get_test_set_accuracy().item()
                     self.training_set_accuracies.append(training_set_accuracy)
                     self.checkpoint(epoch_num + 1, loss.item(),
                                     training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy, test_set_accuracy=test_set_accuracy)
-                if(epoch_num + 1) % self.batch_bounding_box_output_interval  == 0:
+                if(epoch_num + 1) % self.batch_bounding_box_output_interval == 0:
                     save_bounding_boxes(
                         pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num+1, loss=loss.item(), id=self.id)
 
@@ -220,7 +229,7 @@ class HeartBBoxNeuralNetwork():
             self.model.eval()
             self.save(self.train_end_save_file_name)
             self.checkpoint("final", loss.item(), training_set_accuracy=self.get_training_set_accuracy(),
-                        dev_set_accuracy=self.get_dev_set_accuracy(), test_set_accuracy=self.get_test_set_accuracy())
+                            dev_set_accuracy=self.get_dev_set_accuracy(), test_set_accuracy=self.get_test_set_accuracy())
             self.model.train()
         log.error("Training ended")
 
@@ -260,15 +269,16 @@ class HeartBBoxNeuralNetwork():
         total_IOU = self.calculate_IOU_on_dataset(self.train_data_loader)
         return (total_IOU / len(self.train_dataset)) * 100
 
-    def get_dev_set_accuracy(self, epoch_num = 0):
-        total_IOU = self.calculate_IOU_on_dataset(self.dev_data_loader) if self.dev_data_loader else 0
-        return (total_IOU / len(self.dev_dataset)) * 100 if self.dev_data_loader else 0
+    def get_dev_set_accuracy(self, epoch_num=0):
+        total_IOU = self.calculate_IOU_on_dataset(
+            self.dev_data_loader)
+        return (total_IOU / len(self.dev_dataset)) * 100
 
     def get_test_set_accuracy(self):
         total_IOU = self.calculate_IOU_on_dataset(self.test_data_loader)
         return (total_IOU / len(self.test_dataset)) * 100
 
-    def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool= False, epoch_num = 0):
+    def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool = False, epoch_num=0):
         total_IOU = 0
         for mini_batch_num, data in enumerate(dataloader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
@@ -277,12 +287,11 @@ class HeartBBoxNeuralNetwork():
             IOU, IOUs = self.calculate_IOU(
                 Y_pred.to("cpu"), bounding_boxes.to("cpu"))
             if should_save_bounding_boxes:
-                save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=epoch_num, loss=0, id=f'dev_set_acc_{mini_batch_num}', IOUs=IOUs)
+                save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to(
+                    "cpu"), epoch_num=epoch_num, loss=0, id=f'dev_set_acc_{mini_batch_num}', IOUs=IOUs)
             #save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to("cpu"), epoch_num=0, loss="train", id=mini_batch_num)
             total_IOU += IOU
         return total_IOU
-
-    
 
     def calculate_IOU(self, predicted_bboxes, actual_bboxes):
         total_IOU_value = 0.0
@@ -296,61 +305,37 @@ class HeartBBoxNeuralNetwork():
 
     def get_losses(self):
         return self.losses
+
     def get_dev_set_accuracies(self):
         return self.dev_set_accuracies
 
     def get_training_set_accuracies(self):
         return self.training_set_accuracies
+
     def get_model(self):
         return self.model
 
 
-MODEL_ID = "RESNET_POINT_FREEZE"
-model = HeartBBoxNeuralNetwork(MODEL_ID, use_gpu=True, freeze_width_height=False, freeze_center_point=True)
-model.train(should_freeze=True)
-#model.load_checkpoint("checkpoint_VGG_Ext_THIRD_ITER_epoch_00250_t94.85_d87.06_test85.35.tar")
-#model.save("VGG_EXT_85_35.pt")
-model.load("ResNet_Point_Freeze_88_72.pt")
-sorted_files = sort_miccai2017_files_by_loss(model.get_model(), "cuda")
-
-f = open("sorted_files.json", "w")
-#data = json.dump(sorted_files, f)
-
+f = open("sorted_files.json", "r")
 sorted_files = json.load(f)
-
-
 f.close()
+include_files = list(map(lambda x: x["file_name"], sorted_files[0:10]))
 
+MODEL_ID = "RESNET_TRANSFER_LEARNING_TEN_FILES"
+model = HeartBBoxNeuralNetwork(
+    MODEL_ID, use_gpu=True, include_files=include_files)
+model.load("ResNet_Point_Freeze_88_72.pt")
+model.train(should_freeze=True)
 
-#model.load("VGG_Ext_best_accuracy_83.pt")
-#with torch.no_grad():
-#    log.error(f'train: {model.get_training_set_accuracy()}')
-#    log.error(f'dev: {model.get_dev_set_accuracy()}')
-#    log.error(f'test: {model.get_test_set_accuracy()}')
-#model.train()
-#log.error(model.get_dev_set_accuracies())
-#log.error(model.get_training_set_accuracies())
-#log.error(model.get_losses())
-#file = open(f'{MODEL_ID}_results.txt', "w")
-#data = {
-#    "losses": model.get_losses(),
-#    "dev_set_accuracies": model.get_dev_set_accuracies(),
-#    "training_set_accuracies": model.get_training_set_accuracies()
-#}
-#json.dump(data, file)
-#file.close()
-#model = Heart_BBox_Model("First", False)
-# model.load_checkpoint("checkpoint_First_epoch_02100.tar")
 with torch.no_grad():
-    #log.error(f'train set accuracy: {model.get_training_set_accuracy()}')
-    #log.error(f'dev set accuracy: {model.get_dev_set_accuracy()}')
-    log.error(f'test set accuracy: {model.get_test_set_accuracy()}')
-# model.train()
+    log.error(f'train: {model.get_training_set_accuracy()}')
+    log.error(f'dev: {model.get_dev_set_accuracy()}')
+    log.error(f'test: {model.get_test_set_accuracy()}')
 
-#checkpoint = torch.load(os.path.join("model", "checkpoint_First_epoch_02100.tar"), map_location="cpu")
-#print(checkpoint["dev_set_accuracy"], "%")
-# plt.plot(model.get_losses())
-# plt.xlabel("epochs")
-# plt.ylabel("Loss")
-#plt.savefig(f'final_losses.png', dpi=200)
-# plt.close()
+file = open(f'{MODEL_ID}_results.txt', "w")
+data = {
+    "losses": model.get_losses(),
+    "dev_set_accuracies": model.get_dev_set_accuracies(),
+    "training_set_accuracies": model.get_training_set_accuracies()
+}
+json.dump(data, file)
