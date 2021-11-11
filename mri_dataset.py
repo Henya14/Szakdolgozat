@@ -13,11 +13,12 @@ import normalisers
 
 
 class MRIDataset(Dataset):
-    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True, include_files: List[str] = None, skip_files: List[str] = []):
+    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True, include_files: List[str] = None, skip_files: List[str] = [], use_mixed_data_loader = False):
         self.type = type
         self.data_directory = constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else constants.MICCAI2017_DATA_DIRECTORY
-        (self.patient_data, self.bbox_file_names) = self.load_stacom_and_selected_miccai_files(stacom_patient_numbers=patient_numbers, include_miccai_files=include_files, skip_files=skip_files) if include_files else self.load_patient_data(
+        (self.patient_data, self.bbox_file_names) = self.load_stacom_and_selected_miccai_files(stacom_patient_numbers=patient_numbers, include_miccai_files=include_files, skip_files=skip_files) if use_mixed_data_loader else self.load_patient_data(
             patient_numbers, include_files=include_files, skip_files=skip_files) 
+            
         self.use_normalization = use_normalization
         self.use_equalization = use_equalization
         augmentations = [alb.RandomRotate90(),
@@ -50,7 +51,8 @@ class MRIDataset(Dataset):
             constants.MICCAI2017_DATA_DIRECTORY, include_files=include_miccai_files, skip_files=skip_files)
         (stacom2019_patient_data, stacom2019_bbox_file_names_data) = self.get_patient_data(stacom2019_bbox_files, constants.STACOM2019_DATA_DIRECTORY)
         (miccai2017_patient_data, miccai2017_bbox_file_names_data) = self.get_patient_data(miccai2017_bbox_files, constants.MICCAI2017_DATA_DIRECTORY)
-        return (stacom2019_patient_data.extend(miccai2017_patient_data), stacom2019_bbox_file_names_data.extend(miccai2017_bbox_file_names_data))
+        
+        return ([*stacom2019_patient_data, *miccai2017_patient_data], [*stacom2019_bbox_file_names_data, *miccai2017_bbox_file_names_data])
 
     def load_patient_data(self, patient_numbers: np.ndarray, include_files: List[str] = None, skip_files: List[str] = []) -> np.ndarray:
         bounding_box_files = self.get_bbox_files(
