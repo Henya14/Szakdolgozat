@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from pickle import FALSE
 import time
 
 import numpy as np
@@ -75,9 +76,9 @@ class HeartBBoxNeuralNetwork():
         self.total_num_of_epochs = 1999
         self.learning_rate = 0.00001
         self.momentum = 0.9
-        self.model = CustomVGG16().to(self.device)
+        #self.model = CustomVGG16().to(self.device)
         self.model = CustomResNet().to(self.device)
-        #self.parameter_list_len = len(list(self.model.parameters()))
+        self.parameter_list_len = len(list(self.model.parameters()))
         self.freeze_width_height = freeze_width_height
         self.freeze_center_point = freeze_center_point
         #self.loss_function = nn.HuberLoss(delta=0.5)
@@ -99,13 +100,13 @@ class HeartBBoxNeuralNetwork():
         
 
     def init_training_data(self):
-        self.test_dataset = init_whole_Miccai2017_dataset()
-        #self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
+        #self.test_dataset = init_whole_Miccai2017_dataset()
+        self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
 
-        #self.train_data_loader = DataLoader(
-        #    self.train_dataset, batch_size=self.batch_size, shuffle=True)
-        #self.dev_data_loader = DataLoader(
-        #    self.dev_dataset, batch_size=self.batch_size, shuffle=True)
+        self.train_data_loader = DataLoader(
+            self.train_dataset, batch_size=self.batch_size, shuffle=True)
+        self.dev_data_loader = DataLoader(
+            self.dev_dataset, batch_size=self.batch_size, shuffle=True)
         self.test_data_loader = DataLoader(
             self.test_dataset, batch_size=self.batch_size, shuffle=True)
 
@@ -117,7 +118,7 @@ class HeartBBoxNeuralNetwork():
         print("iou_sum", iou_sum)
         return (iou_sum / num_of_samples) * 100
 
-    def train(self):
+    def train(self, should_freeze = False):
         log.error("Training started")
         if(not os.path.exists(self.model_save_dir)):
             os.mkdir(self.model_save_dir)
@@ -130,8 +131,18 @@ class HeartBBoxNeuralNetwork():
         self.load_checkpoint("checkpoint_RESNET_FREEZE_FIXED_epoch_01975_t92.11_d87.70_test85.57.tar")
         for pg in self.optimizer.param_groups:
             pg["lr"] = 0.001
-        if(self.freeze_width_height or self.freeze_center_point):
+        
+        if(should_freeze):
             for index, p in enumerate(self.model.parameters()):
+                if p.size()[0] == 512:
+                    break
+                p.requires_grad = False
+    
+        if(self.freeze_width_height or self.freeze_center_point):
+            print(self.model)
+            for index, p in enumerate(self.model.parameters()):
+                print(p.size())
+                print(p.requires_grad)
                 #Selects the first two layers weight and bias
                 if(index < 2 and self.freeze_center_point):
                     with torch.no_grad():
@@ -151,6 +162,16 @@ class HeartBBoxNeuralNetwork():
                 Y_pred = self.model(images)
                 loss = self.loss_function(Y_pred, bounding_boxes)
                 loss.backward()
+                if(self.freeze_width_height or self.freeze_center_point):
+                    for index, p in enumerate(self.model.parameters()):
+                        #Selects the last layers weight and bias
+                        if(index >= self.parameter_list_len - 2):
+                            #sets the last two elements' grad to zero
+                            with torch.no_grad():
+                                if self.freeze_width_height:
+                                    p.grad[2:4].fill_(0)
+                                if self.freeze_center_point:
+                                     p.grad[0:2].fill_(0)
                 self.optimizer.step()
 
             with torch.no_grad():
@@ -286,10 +307,20 @@ class HeartBBoxNeuralNetwork():
 
 MODEL_ID = "RESNET_POINT_FREEZE"
 model = HeartBBoxNeuralNetwork(MODEL_ID, use_gpu=True, freeze_width_height=False, freeze_center_point=True)
+model.train(should_freeze=True)
 #model.load_checkpoint("checkpoint_VGG_Ext_THIRD_ITER_epoch_00250_t94.85_d87.06_test85.35.tar")
 #model.save("VGG_EXT_85_35.pt")
+model.load("ResNet_Point_Freeze_88_72.pt")
+sorted_files = sort_miccai2017_files_by_loss(model.get_model(), "cuda")
 
-sort_miccai2017_files_by_loss(model.get_model(), "cpu")
+f = open("sorted_files.json", "w")
+#data = json.dump(sorted_files, f)
+
+sorted_files = json.load(f)
+
+
+f.close()
+
 
 #model.load("VGG_Ext_best_accuracy_83.pt")
 #with torch.no_grad():
