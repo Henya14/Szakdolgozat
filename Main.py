@@ -7,6 +7,8 @@ from typing import List
 
 import numpy as np
 import torch
+import matplotlib
+matplotlib.use("agg")
 from matplotlib import image, patches
 from matplotlib import pyplot as plt
 from torch import nn
@@ -124,10 +126,10 @@ class HeartBBoxNeuralNetwork():
         num_of_samples = Y_pred.size()[0]
         for i in range(num_of_samples):
             iou_sum += intersection_over_union(Y_pred[i, :], Y[i, :])
-        print("iou_sum", iou_sum)
         return (iou_sum / num_of_samples) * 100
 
     def train(self, should_freeze=False):
+        self.model.train()
         log.error("Training started")
         if(not os.path.exists(self.model_save_dir)):
             os.mkdir(self.model_save_dir)
@@ -147,10 +149,7 @@ class HeartBBoxNeuralNetwork():
                 p.requires_grad = False
 
         if(self.freeze_width_height or self.freeze_center_point):
-            print(self.model)
             for index, p in enumerate(self.model.parameters()):
-                print(p.size())
-                print(p.requires_grad)
                 # Selects the first two layers weight and bias
                 if(index < 2 and self.freeze_center_point):
                     with torch.no_grad():
