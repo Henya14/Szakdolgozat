@@ -315,12 +315,18 @@ class HeartBBoxNeuralNetwork():
         return self.model
 
 
+count_of_used_miccai_files = 20
+
 f = open("sorted_files.json", "r")
 sorted_files = json.load(f)
 f.close()
-include_files = list(map(lambda x: x["file_name"], sorted_files[0:10]))
+include_files = list(map(lambda x: x["file_name"], sorted_files[0:count_of_used_miccai_files]))
 
-MODEL_ID = "RESNET_TRANSFER_LEARNING_TEN_FILES"
+included_miccai_files_json_file = open("included_miccai_files.json", "w")
+json.dump(include_files, included_miccai_files_json_file)
+included_miccai_files_json_file.close()
+
+MODEL_ID = "RESNET_TRANSFER_LEARNING_TWENTY_FILES"
 model = HeartBBoxNeuralNetwork(
     MODEL_ID, use_gpu=True, include_files=include_files)
 model.load("ResNet_Point_Freeze_88_72.pt")
