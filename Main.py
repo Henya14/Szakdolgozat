@@ -230,6 +230,7 @@ class HeartBBoxNeuralNetwork():
             self.lr_scheduler.step()
             with torch.no_grad():
                 log.error(f'learning rate: {self.lr_scheduler.get_last_lr()}')
+                log.error(f'training data set size: {len(self.train_dataset)}')
         with torch.no_grad():
             self.model.eval()
             self.save(self.train_end_save_file_name)
@@ -348,7 +349,7 @@ def run_iterative_transfer_learning():
 
         last_checkpoint_file_name = model.get_last_checkpoint_file_name() or "checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar"
         model.load_checkpoint(last_checkpoint_file_name)
-        sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device, skip_files=included_files)
+        sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device(), skip_files=included_files)
 
         #f = open("sorted_files.json", "r")
         #sorted_files = json.load(f)
