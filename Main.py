@@ -334,32 +334,35 @@ class HeartBBoxNeuralNetwork():
 
 def get_model_id(iter_count):
     return f'RESNET_TRANSFER_LEARNING_ITER_{iter_count}'
+
+def init_included_files(count_of_miccai_files_to_include): 
+    model = HeartBBoxNeuralNetwork(
+            "", use_gpu=True)
+    model.load_checkpoint("checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar")
+    sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device())
+    return list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include]))
+
 def run_iterative_transfer_learning():
     iter_count = 0
     count_of_miccai_files_to_include = 20
     
     test_set_accuracy = 0
+    included_files = init_included_files()
 
     while test_set_accuracy < 85 and iter_count < 10:
         MODEL_ID =  get_model_id(iter_count)
-        included_files = []
 
         model = HeartBBoxNeuralNetwork(
             MODEL_ID, use_gpu=True, include_files=included_files)
 
         last_checkpoint_file_name = model.get_last_checkpoint_file_name() or "checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar"
         model.load_checkpoint(last_checkpoint_file_name)
-        sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device(), skip_files=included_files)
-
-        #f = open("sorted_files.json", "r")
-        #sorted_files = json.load(f)
-        #f.close()
-        included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
 
 
         included_miccai_files_json_file = open("included_miccai_files.json", "w")
         json.dump(included_files, included_miccai_files_json_file)
         included_miccai_files_json_file.close()
+        
         model.train(should_freeze=True)
         test_set_accuracy = model.get_test_set_accuracy().item()
         iter_count = iter_count + 1
@@ -372,6 +375,9 @@ def run_iterative_transfer_learning():
         }
         json.dump(data, file)
         file.close()
+
+        sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device(), skip_files=included_files)
+        included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
 
     
 

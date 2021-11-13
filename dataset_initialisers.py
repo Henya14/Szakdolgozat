@@ -43,6 +43,7 @@ def init_stacom_miccai_dataset(included_miccai_files_in_train_data_set):
 
 
 def sort_miccai2017_files_by_loss(model: nn.Module, device: device, skip_files: List[str] = []):
+    model.eval()
     miccaiDataset = MRIDataset(Datasource.MICCAI2017, patient_numbers=None,
                                use_augmentation=False, use_equalization=True, use_normalization=False, skip_files=skip_files)
     files = []
