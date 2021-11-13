@@ -333,7 +333,7 @@ class HeartBBoxNeuralNetwork():
 
 def get_model_id(iter_count):
     return f'RESNET_TRANSFER_LEARNING_ITER_{iter_count}'
-def run_transfer_learning():
+def run_iterative_transfer_learning():
     iter_count = 0
     count_of_miccai_files_to_include = 20
     
@@ -374,4 +374,4 @@ def run_transfer_learning():
 
     
 
-run_transfer_learning()
+run_iterative_transfer_learning()
