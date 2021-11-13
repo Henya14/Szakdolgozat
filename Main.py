@@ -76,8 +76,8 @@ class HeartBBoxNeuralNetwork():
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
         self.batch_size = 20
-        self.total_num_of_epochs = 1999
-        self.learning_rate = 0.00001
+        self.total_num_of_epochs = 599
+        self.learning_rate = 0.001
         self.momentum = 0.9
         #self.model = CustomVGG16().to(self.device)
         self.model = CustomResNet().to(self.device)
@@ -91,7 +91,7 @@ class HeartBBoxNeuralNetwork():
         self.optimizer = torch.optim.SGD(
             self.model.parameters(), lr=self.learning_rate, momentum=self.momentum)
         self.lr_scheduler = torch.optim.lr_scheduler.StepLR(
-            self.optimizer, step_size=400)
+            self.optimizer, step_size=200)
         #self.print_interval = 40
         self.batch_bounding_box_output_interval = 50
         self.save_interval = 50
@@ -103,6 +103,7 @@ class HeartBBoxNeuralNetwork():
         self.test_set_accuracies = []
         self.init_data_with_included_files(
             include_files=include_files) if include_files else self.init_data()
+        self.last_checkpoint_file_name = None
 
     def init_data(self):
         #self.test_dataset = init_whole_Miccai2017_dataset()
@@ -247,6 +248,7 @@ class HeartBBoxNeuralNetwork():
         self.model.eval()
 
     def checkpoint(self, epoch, loss, training_set_accuracy, dev_set_accuracy, test_set_accuracy):
+        checkpoint_file_name = self.get_checkpoint_file_name(epoch, training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy, test_set_accuracy=test_set_accuracy)
         torch.save({
             "epoch": epoch,
             "loss": loss,
@@ -255,7 +257,8 @@ class HeartBBoxNeuralNetwork():
             "test_set_accuracy": test_set_accuracy,
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict()
-        }, os.path.join(self.model_save_dir, self.get_checkpoint_file_name(epoch, training_set_accuracy=training_set_accuracy, dev_set_accuracy=dev_set_accuracy, test_set_accuracy=test_set_accuracy)))
+        }, os.path.join(self.model_save_dir, checkpoint_file_name))
+        self.last_checkpoint_file_name = checkpoint_file_name
 
     def get_checkpoint_file_name(self, epoch, training_set_accuracy, dev_set_accuracy, test_set_accuracy):
         training_set_accuracy = f'{training_set_accuracy:.2f}'
@@ -322,34 +325,53 @@ class HeartBBoxNeuralNetwork():
 
     def get_model(self):
         return self.model
+    def get_last_checkpoint_file_name(self):
+        return self.last_checkpoint_file_name
+    def get_device(self):
+        return self.device
 
 
-count_of_used_miccai_files = 20
+def get_model_id(iter_count):
+    return f'RESNET_TRANSFER_LEARNING_ITER_{iter_count}'
+def run_transfer_learning():
+    iter_count = 0
+    count_of_miccai_files_to_include = 20
+    
+    test_set_accuracy = 0
 
-f = open("sorted_files.json", "r")
-sorted_files = json.load(f)
-f.close()
-include_files = list(map(lambda x: x["file_name"], sorted_files[0:count_of_used_miccai_files]))
+    while test_set_accuracy < 85 and iter_count < 10:
+        MODEL_ID =  get_model_id(iter_count)
+        included_files = []
 
-included_miccai_files_json_file = open("included_miccai_files.json", "w")
-json.dump(include_files, included_miccai_files_json_file)
-included_miccai_files_json_file.close()
+        model = HeartBBoxNeuralNetwork(
+            MODEL_ID, use_gpu=True, include_files=included_files)
 
-MODEL_ID = "RESNET_TRANSFER_LEARNING_TWENTY_FILES"
-model = HeartBBoxNeuralNetwork(
-    MODEL_ID, use_gpu=True, include_files=include_files)
-model.load("ResNet_Point_Freeze_88_72.pt")
-model.train(should_freeze=True)
+        last_checkpoint_file_name = model.get_last_checkpoint_file_name() or "checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar"
+        model.load_checkpoint(last_checkpoint_file_name)
+        sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device, skip_files=included_files)
 
-with torch.no_grad():
-    log.error(f'train: {model.get_training_set_accuracy()}')
-    log.error(f'dev: {model.get_dev_set_accuracy()}')
-    log.error(f'test: {model.get_test_set_accuracy()}')
+        #f = open("sorted_files.json", "r")
+        #sorted_files = json.load(f)
+        #f.close()
+        included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
 
-file = open(f'{MODEL_ID}_results.txt', "w")
-data = {
-    "losses": model.get_losses(),
-    "test_set_accuracies": model.get_test_set_accuracies(),
-    "training_set_accuracies": model.get_training_set_accuracies()
-}
-json.dump(data, file)
+
+        included_miccai_files_json_file = open("included_miccai_files.json", "w")
+        json.dump(included_files, included_miccai_files_json_file)
+        included_miccai_files_json_file.close()
+        model.train(should_freeze=True)
+        test_set_accuracy = model.get_test_set_accuracy().item()
+        iter_count = iter_count + 1
+        
+        file = open(f'{MODEL_ID}_results.txt', "w")
+        data = {
+            "losses": model.get_losses(),
+            "test_set_accuracies": model.get_test_set_accuracies(),
+            "training_set_accuracies": model.get_training_set_accuracies()
+        }
+        json.dump(data, file)
+        file.close()
+
+    
+
+run_transfer_learning()
