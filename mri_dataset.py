@@ -13,10 +13,10 @@ import normalisers
 
 
 class MRIDataset(Dataset):
-    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True, include_files: List[str] = None, skip_files: List[str] = [], use_mixed_data_loader = False, add_stacom2019_files = True):
+    def __init__(self, type: Datasource, patient_numbers: np.ndarray = None, use_augmentation: bool = True, use_normalization: bool = True, use_equalization: bool = True, include_files: List[str] = None, skip_files: List[str] = [], use_mixed_data_loader = False):
         self.type = type
         self.data_directory = constants.STACOM2019_DATA_DIRECTORY if self.type == Datasource.STACOM2019 else constants.MICCAI2017_DATA_DIRECTORY
-        (self.patient_data, self.bbox_file_names) = self.load_stacom_and_selected_miccai_files(stacom_patient_numbers=patient_numbers, include_miccai_files=include_files, skip_files=skip_files, add_stacom2019_files=add_stacom2019_files) if use_mixed_data_loader else self.load_patient_data(
+        (self.patient_data, self.bbox_file_names) = self.load_stacom_and_selected_miccai_files(stacom_patient_numbers=patient_numbers, include_miccai_files=include_files, skip_files=skip_files) if use_mixed_data_loader else self.load_patient_data(
             patient_numbers, include_files=include_files, skip_files=skip_files) 
             
         self.use_normalization = use_normalization
@@ -42,14 +42,11 @@ class MRIDataset(Dataset):
             *equalizations,
         ], bbox_params=bbox_params)
 
-    def load_stacom_and_selected_miccai_files(self, stacom_patient_numbers, include_miccai_files, skip_files, add_stacom2019_files = True):
-        stacom2019_bbox_files = []
-        if add_stacom2019_files:
-            stacom2019_bbox_files = self.get_bbox_files(
-                constants.STACOM2019_DATA_DIRECTORY, skip_files=skip_files)
-            stacom2019_bbox_files = self.get_files_for_patients(
-                stacom_patient_numbers, stacom2019_bbox_files)
-        
+    def load_stacom_and_selected_miccai_files(self, stacom_patient_numbers, include_miccai_files, skip_files):
+        stacom2019_bbox_files = self.get_bbox_files(
+            constants.STACOM2019_DATA_DIRECTORY, skip_files=skip_files)
+        stacom2019_bbox_files = self.get_files_for_patients(
+            stacom_patient_numbers, stacom2019_bbox_files)
         miccai2017_bbox_files = self.get_bbox_files(
             constants.MICCAI2017_DATA_DIRECTORY, include_files=include_miccai_files, skip_files=skip_files)
         (stacom2019_patient_data, stacom2019_bbox_file_names_data) = self.get_patient_data(stacom2019_bbox_files, constants.STACOM2019_DATA_DIRECTORY)
