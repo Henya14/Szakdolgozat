@@ -347,7 +347,7 @@ def run_iterative_transfer_learning():
     count_of_miccai_files_to_include = 20
     
     test_set_accuracy = 0
-    included_files = init_included_files()
+    included_files = init_included_files(count_of_miccai_files_to_include)
 
     while test_set_accuracy < 85 and iter_count < 10:
         MODEL_ID =  get_model_id(iter_count)
@@ -362,7 +362,7 @@ def run_iterative_transfer_learning():
         included_miccai_files_json_file = open("included_miccai_files.json", "w")
         json.dump(included_files, included_miccai_files_json_file)
         included_miccai_files_json_file.close()
-        
+
         model.train(should_freeze=True)
         test_set_accuracy = model.get_test_set_accuracy().item()
         iter_count = iter_count + 1
