@@ -72,7 +72,7 @@ class MRIDataset(Dataset):
 
     def get_files_for_patients(self, patient_numbers, bounding_box_files):
         files = list(filter(lambda f: self.get_patient_number_from_file_name(
-            f) in patient_numbers, bounding_box_files)) if patient_numbers else bounding_box_files
+            f) in patient_numbers, bounding_box_files)) if patient_numbers is not None else bounding_box_files
         return files
 
     def get_patient_data(self, bounding_box_files, data_directory):
