@@ -37,7 +37,7 @@ def init_stacom_miccai_dataset(included_miccai_files_in_train_data_set):
     train_dataset = MRIDataset(Datasource.STACOM2019, patient_numbers=[], use_equalization=True,
                                use_normalization=False, include_files=included_miccai_files_in_train_data_set, use_mixed_data_loader=True)
     dev_dataset = None
-    test_dataset = MRIDataset(Datasource.STACOM2019, [*stacom2019_train_patients, *stacom2019_dev_patients, *stacom2019_test_patients], use_augmentation=False,
+    test_dataset = MRIDataset(Datasource.STACOM2019, [*stacom2019_dev_patients, *stacom2019_test_patients], use_augmentation=False,
                               use_equalization=True, use_normalization=False, skip_files=included_miccai_files_in_train_data_set, use_mixed_data_loader=True)
     return train_dataset, dev_dataset, test_dataset
 
