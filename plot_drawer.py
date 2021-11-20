@@ -1,14 +1,21 @@
+from typing import List
 import matplotlib.pyplot as plt
 import json
+import random
 
-
-def plot_accuracy(first_dataset_accuracy, second_dataset_accuracy, epochs, title, first_dataset_label,  second_dataset_label):
+def plot_accuracy(first_dataset_accuracy, second_dataset_accuracy, epochs: List[int], title, first_dataset_label,  second_dataset_label):
     plt.plot(epochs, first_dataset_accuracy, label=first_dataset_label)
     plt.plot(epochs, second_dataset_accuracy, label=second_dataset_label)
     # plt.title(title)
     plt.xlabel("epoch")
     plt.ylabel("pontosság (%)")
+    for idx, epoch  in enumerate(range(0, 5000, 550)):
+        r = 0.9 - 0.1*idx
+        g = 0.05*idx
+        plt.axvline(x=epoch,color=(r, g, 0.9))
+        plt.text(epoch+10, 45, f'{20 + 20*idx} db Miccai2017-es adat', rotation=-90)
     plt.ylim([35, 100])
+    plt.xlim(-10, epochs[-1] + 10)
     plt.legend()
     plt.show()
     plt.close()
@@ -28,17 +35,17 @@ epochs = [i for i in range(50, 1001, 50)]
 #plot_train_dev_set_accuracy(train_set_accuracy, dev_set_accuracy, epochs, "Javított ResNet második tanítás")
 
 
-def load_train_and_dev_set_accuracy(file_location):
+def load_dataset_accuracies(file_location, first_dataset_key = "training_set_accuracies", second_dataset_key = "dev_set_accuracies"):
     f = open(file_location)
     data = json.load(f)
     f.close()
-    first_dataset_accuracy = data["training_set_accuracies"]
-    second_dataset_accuracy = data["dev_set_accuracies"]
+    first_dataset_accuracy = data[first_dataset_key]
+    second_dataset_accuracy = data[second_dataset_key]
     return (first_dataset_accuracy, second_dataset_accuracy)
 
 
-def plot_trainig_results(train_set_accuracy, dev_set_accuracy, title="", epochs=[i for i in range(50, 1001, 50)], first_dataset_label="training set pontosság",  second_dataset_label="dev set pontosság"):
-    plot_accuracy(train_set_accuracy, dev_set_accuracy, epochs, title=title, first_dataset_label=first_dataset_label, second_dataset_label=second_dataset_label)
+def plot_trainig_results(first_dataset_accuracy, second_dataset_accuracy, title="", epochs=[i for i in range(50, 1001, 50)], first_dataset_label="training set pontosság",  second_dataset_label="dev set pontosság"):
+    plot_accuracy(first_dataset_accuracy, second_dataset_accuracy, epochs, title=title, first_dataset_label=first_dataset_label, second_dataset_label=second_dataset_label)
 
 
 #plot_trainig_results("../ResNet_results.txt",  "ResNet első tanítás")
@@ -67,10 +74,20 @@ def plot_trainig_results(train_set_accuracy, dev_set_accuracy, title="", epochs=
 #plot_trainig_results(train, dev, epochs=[i for i in range(25, 4975, 25)])
 
 
-transfer_learning_train_accuracy = [85.10, 86.50, 84.02, 86.99, 84.44,
-                                    84.41, 88.65, 86.42, 68.11, 84.15, 87.24, 89.84, 90.86, 91.27, 90.36]
-transfer_learning_test_accuracy = [71.14, 78.51, 68.88, 76.78, 72.27,
-                                   71.86, 73.16, 73.94, 59.16, 73.68, 77.37, 79.23, 79.60, 78.42, 77.7]
+#transfer_learning_train_accuracy = [85.10, 86.50, 84.02, 86.99, 84.44,
+#                                    84.41, 88.65, 86.42, 68.11, 84.15, 87.24, 89.84, 90.86, 91.27, 90.36]
+#transfer_learning_test_accuracy = [71.14, 78.51, 68.88, 76.78, 72.27,
+#                                   71.86, 73.16, 73.94, 59.16, 73.68, 77.37, 79.23, 79.60, 78.42, 77.7]
 
-plot_trainig_results(transfer_learning_train_accuracy, transfer_learning_test_accuracy, epochs=[
-                     i for i in range(50, 775, 50)], second_dataset_label="test set pontosság")
+#plot_trainig_results(transfer_learning_train_accuracy, transfer_learning_test_accuracy, epochs=[
+#                     i for i in range(50, 775, 50)], second_dataset_label="test set pontosság")
+
+iterative_transfer_learning_train_set_accuracy = []
+iterative_transfer_learning_test_set_accuracy = []
+
+for i in range(10):
+    (train, test) = load_dataset_accuracies(f'RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__{i}_results.txt',first_dataset_key="training_set_accuracies" , second_dataset_key="test_set_accuracies")
+    iterative_transfer_learning_train_set_accuracy.extend(train)
+    iterative_transfer_learning_test_set_accuracy.extend(test)
+iterative_transfer_learning_test_set_accuracy = [68.53, 77.76, 77.17, 77.23, 78.95, 73.86, 79.34, 79.62, 81.65, 80.47]
+plot_trainig_results(first_dataset_accuracy=iterative_transfer_learning_train_set_accuracy, second_dataset_accuracy=iterative_transfer_learning_test_set_accuracy, epochs=[i for i in range(0, 6000, 600)], second_dataset_label="teszt set pontosság")
