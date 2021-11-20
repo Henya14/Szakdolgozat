@@ -1,13 +1,15 @@
 import json
 import logging
 import os
-from pickle import FALSE
 import time
 from typing import List
 
 import numpy as np
 import torch
 import matplotlib
+from datasources import Datasource
+
+from mri_dataset import MRIDataset
 matplotlib.use("agg")
 from matplotlib import image, patches
 from matplotlib import pyplot as plt
@@ -71,7 +73,7 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
 
 
 class HeartBBoxNeuralNetwork():
-    def __init__(self, id, use_gpu=True, freeze_width_height=False, freeze_center_point=False, include_files: List[str] = None) -> None:
+    def __init__(self, id, use_gpu=True, freeze_width_height=False, freeze_center_point=False, include_miccai_files: List[str] = None) -> None:
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
@@ -102,25 +104,27 @@ class HeartBBoxNeuralNetwork():
         self.dev_set_accuracies = []
         self.test_set_accuracies = []
         self.init_data_with_included_files(
-            include_files=include_files) if include_files else self.init_data()
+            include_miccai_files=include_miccai_files) if include_miccai_files else self.init_data()
         self.last_checkpoint_file_name = None
 
-    def init_data(self):
-        #self.test_dataset = init_whole_Miccai2017_dataset()
-        self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
+    def init_data(self, init_miccai2017_crossvalidation_dataset = False):
+        if init_miccai2017_crossvalidation_dataset:
+            self.test_dataset = init_whole_miccai2017_dataset()
+        else:
+            self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom2019_datasets()
         self.init_data_loaders()
 
     def init_data_loaders(self, shuffle=True):
         self.train_data_loader = DataLoader(
-            self.train_dataset, batch_size=self.batch_size, shuffle=shuffle)
+            self.train_dataset, batch_size=self.batch_size, shuffle=shuffle) if self.train_dataset else None
         self.dev_data_loader = DataLoader(
             self.dev_dataset, batch_size=self.batch_size, shuffle=shuffle) if self.dev_dataset else None
         self.test_data_loader = DataLoader(
-            self.test_dataset, batch_size=self.batch_size, shuffle=shuffle)
+            self.test_dataset, batch_size=self.batch_size, shuffle=shuffle) if self.test_dataset else None
 
-    def init_data_with_included_files(self, include_files):
+    def init_data_with_included_files(self, include_miccai_files):
         self.train_dataset, self.dev_dataset, self.test_dataset = init_stacom_miccai_dataset(
-            include_files)
+            include_miccai_files)
         self.init_data_loaders()
 
     def accuracy(self, Y_pred, Y):
@@ -287,9 +291,9 @@ class HeartBBoxNeuralNetwork():
         total_IOU = self.calculate_IOU_on_dataset(self.test_data_loader)
         return (total_IOU / len(self.test_dataset)) * 100
 
-    def calculate_IOU_on_dataset(self, dataloader: DataLoader, should_save_bounding_boxes: bool = False, epoch_num=0):
+    def calculate_IOU_on_dataset(self, data_loader: DataLoader, should_save_bounding_boxes: bool = False, epoch_num=0):
         total_IOU = 0
-        for mini_batch_num, data in enumerate(dataloader):
+        for mini_batch_num, data in enumerate(data_loader):
             bounding_boxes = (data["boundingbox"]).to(self.device)
             images = (data["image"]).to(self.device)
             Y_pred = self.model(images)
@@ -302,6 +306,16 @@ class HeartBBoxNeuralNetwork():
             total_IOU += IOU
         return total_IOU
 
+    def mutogatnivalo(self, data_loader, id):
+        with torch.no_grad():
+            for mini_batch_num, data in enumerate(data_loader):
+                bounding_boxes = (data["boundingbox"]).to(self.device)
+                images = (data["image"]).to(self.device)
+                Y_pred = self.model(images)
+                IOU, IOUs = self.calculate_IOU(
+                    Y_pred.to("cpu"), bounding_boxes.to("cpu"))
+                save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to(
+                    "cpu"), epoch_num=0, loss=0, id=f'{id}_{mini_batch_num}', IOUs=IOUs)
     def calculate_IOU(self, predicted_bboxes, actual_bboxes):
         total_IOU_value = 0.0
         IOUs = []
@@ -323,6 +337,24 @@ class HeartBBoxNeuralNetwork():
         
     def get_training_set_accuracies(self):
         return self.training_set_accuracies
+
+    def get_train_data_loader(self):
+        return self.train_data_loader
+    
+    def get_dev_data_loader(self):
+        return self.dev_data_loader
+    
+    def get_test_data_loader(self):
+        return self.test_data_loader
+
+    def set_test_dataset(self, test_dataset):
+        self.test_dataset =  test_dataset
+    def get_test_dataset(self):
+        return self.test_dataset
+    def get_train_dataset(self):
+        return self.train_dataset
+    def set_test_data_loader(self, test_data_loader):
+        self.test_data_loader =  test_data_loader
 
     def get_model(self):
         return self.model
@@ -353,7 +385,7 @@ def run_iterative_transfer_learning():
         MODEL_ID =  get_model_id(iter_count)
 
         model = HeartBBoxNeuralNetwork(
-            MODEL_ID, use_gpu=True, include_files=included_files)
+            MODEL_ID, use_gpu=True, include_miccai_files=included_files)
 
         last_checkpoint_file_name = model.get_last_checkpoint_file_name() or "checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar"
         model.load_checkpoint(last_checkpoint_file_name)
@@ -381,4 +413,23 @@ def run_iterative_transfer_learning():
 
     
 
-run_iterative_transfer_learning()
+#run_iterative_transfer_learning()
+with torch.no_grad():
+    file = open("included_miccai_files.json")
+    included_miccai_files = json.load(file)
+    file.close()
+    #log.error(f'{len(included_miccai_files)}')
+    model = HeartBBoxNeuralNetwork("asd", include_miccai_files=included_miccai_files)
+    dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
+    #model.set_test_dataset(dataset)
+    #test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
+    #model.set_test_data_loader(test_data_loader)
+    model.load_checkpoint("checkpoint_RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__9_epoch_final_t80.36_d0.00_test82.24.tar")
+    model.get_model().eval()
+    #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
+    #log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
+    #log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
+    log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
+    #model.init_data(True)
+    #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
+
