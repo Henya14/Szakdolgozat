@@ -409,8 +409,8 @@ def save_included_files_to_file(included_files):
     json.dump(included_files, included_miccai_files_json_file)
     included_miccai_files_json_file.close()
 
-def save_training_info_of_model_to_file(model: HeartBBoxNeuralNetwork):
-    file = open(f'{model.get_id()}_results.txt', "w")
+def save_training_info_of_model_to_file(model: HeartBBoxNeuralNetwork, saveDirectory = ""):
+    file = open(os.path.join(os.path.join("results", saveDirectory, f'{model.get_id()}_results.txt')), "w")
     data = {
             "losses": model.get_losses(),
             "test_set_accuracies": model.get_test_set_accuracies(),
@@ -435,6 +435,7 @@ def init_included_files_query_by_committee(count_of_miccai_files_to_include):
 def get_model_id_for_query_by_committee_id(iter_count, member_index):
     return f'ResNetCommitteeMember{str(member_index).zfill(3)}_iter{iter_count}'
 
+qbCResultsDirectory = "ResNetQbCTransferLearningWithoutFreezeTargetAndSourceDomain"
 def run_iterative_transfer_learning_with_query_by_committee():
 
     iter_count = 0
@@ -460,13 +461,13 @@ def run_iterative_transfer_learning_with_query_by_committee():
 
         model1.train(should_freeze=True)
         with torch.no_grad():
-            save_training_info_of_model_to_file(model1)
+            save_training_info_of_model_to_file(model1, qbCResultsDirectory)
 
         model2.train(should_freeze=True)
         with torch.no_grad():
             model1.get_model().eval()
             model2.get_model().eval()
-            save_training_info_of_model_to_file(model2)
+            save_training_info_of_model_to_file(model2, qbCResultsDirectory)
             test_set_accuracy = (model1.get_test_set_accuracy().item() +  model2.get_test_set_accuracy().item()) / 2
             log.error(f"Test set accuracy: {test_set_accuracy}")
 
