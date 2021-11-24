@@ -154,17 +154,6 @@ class HeartBBoxNeuralNetwork():
                     break
                 p.requires_grad = False
 
-        if(self.freeze_width_height or self.freeze_center_point):
-            for index, p in enumerate(self.model.parameters()):
-                # Selects the first two layers weight and bias
-                if(index < 2 and self.freeze_center_point):
-                    with torch.no_grad():
-                        p.requires_grad = False
-                # Selects the last two layers weight and bias
-                if(index >= self.parameter_list_len - 2 and self.freeze_width_height):
-                    # sets the last two elements' grad to zero
-                    with torch.no_grad():
-                        p.requires_grad = False
         for epoch_num in range(self.total_num_of_epochs):
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
@@ -435,7 +424,7 @@ def init_included_files_query_by_committee(count_of_miccai_files_to_include):
 def get_model_id_for_query_by_committee_id(iter_count, member_index):
     return f'ResNetCommitteeMember{str(member_index).zfill(3)}_iter{iter_count}'
 
-qbCResultsDirectory = "ResNetQbCTransferLearningWithoutFreezeTargetAndSourceDomain"
+qbCResultsDirectory = "ResNetQbCTransferLearningWithFreezeTargetAndSourceDomain"
 def run_iterative_transfer_learning_with_query_by_committee():
 
     iter_count = 0
