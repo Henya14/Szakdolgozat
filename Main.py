@@ -411,25 +411,40 @@ def run_iterative_transfer_learning():
         sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device(), skip_files=included_files)
         included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
 
-    
+
+def run_model_training():
+    ID = "ResNetSecondModel"
+    model = HeartBBoxNeuralNetwork(id=ID)
+    model.train()
+    file = open(f'{ID}_results.txt', "w")
+    data = {
+        "losses": model.get_losses(),
+        "training_set_accuracies": model.get_training_set_accuracies(),
+        "dev_set_accuracies": model.get_dev_set_accuracies(),
+        "test_set_accuracies": model.get_test_set_accuracies(),
+    }
+    json.dump(data, file)
+    file.close()
+
+run_model_training()
 
 #run_iterative_transfer_learning()
 with torch.no_grad():
-    file = open("included_miccai_files.json")
-    included_miccai_files = json.load(file)
-    file.close()
-    #log.error(f'{len(included_miccai_files)}')
-    model = HeartBBoxNeuralNetwork("asd", include_miccai_files=included_miccai_files)
-    dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
-    #model.set_test_dataset(dataset)
-    #test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
-    #model.set_test_data_loader(test_data_loader)
-    model.load_checkpoint("checkpoint_RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__9_epoch_final_t80.36_d0.00_test82.24.tar")
-    model.get_model().eval()
-    #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
-    #log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
-    #log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
-    log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
-    #model.init_data(True)
-    #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
+   file = open("included_miccai_files.json")
+   included_miccai_files = json.load(file)
+   file.close()
+   #log.error(f'{len(included_miccai_files)}')
+   model = HeartBBoxNeuralNetwork("asd", include_miccai_files=included_miccai_files)
+   dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
+   #model.set_test_dataset(dataset)
+   #test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
+   #model.set_test_data_loader(test_data_loader)
+   model.load_checkpoint("checkpoint_RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__9_epoch_final_t80.36_d0.00_test82.24.tar")
+   model.get_model().eval()
+   #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
+   #log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
+   #log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
+   log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
+   #model.init_data(True)
+   #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
 
