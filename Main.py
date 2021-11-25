@@ -22,7 +22,7 @@ import normalisers
 from bounding_box_converters import (convert_yolo_to_coco,
                                      convert_yolo_to_pascal)
 from bounding_box_utils import intersection_over_union
-from dataset_initialisers import init_stacom2019_datasets, init_stacom_miccai_dataset, init_whole_miccai2017_dataset, sort_miccai2017_files_by_loss
+from dataset_initialisers import init_stacom2019_datasets, init_stacom_miccai_dataset, init_whole_miccai2017_dataset, sort_miccai2017_files_by_loss, sort_miccai_files_by_committee
 from resnet_custom import CustomResNet
 from vgg_16_custom import CustomVGG16
 
@@ -154,17 +154,6 @@ class HeartBBoxNeuralNetwork():
                     break
                 p.requires_grad = False
 
-        if(self.freeze_width_height or self.freeze_center_point):
-            for index, p in enumerate(self.model.parameters()):
-                # Selects the first two layers weight and bias
-                if(index < 2 and self.freeze_center_point):
-                    with torch.no_grad():
-                        p.requires_grad = False
-                # Selects the last two layers weight and bias
-                if(index >= self.parameter_list_len - 2 and self.freeze_width_height):
-                    # sets the last two elements' grad to zero
-                    with torch.no_grad():
-                        p.requires_grad = False
         for epoch_num in range(self.total_num_of_epochs):
             start = time.time()
             for mini_batch_num, data in enumerate(self.train_data_loader):
@@ -362,6 +351,8 @@ class HeartBBoxNeuralNetwork():
         return self.last_checkpoint_file_name
     def get_device(self):
         return self.device
+    def get_id(self):
+        return self.id
 
 
 def get_model_id(iter_count):
@@ -391,60 +382,108 @@ def run_iterative_transfer_learning():
         model.load_checkpoint(last_checkpoint_file_name)
 
 
-        included_miccai_files_json_file = open("included_miccai_files.json", "w")
-        json.dump(included_files, included_miccai_files_json_file)
-        included_miccai_files_json_file.close()
+        save_included_files_to_file(included_files)
 
         model.train(should_freeze=True)
         test_set_accuracy = model.get_test_set_accuracy().item()
         iter_count = iter_count + 1
         
-        file = open(f'{MODEL_ID}_results.txt', "w")
-        data = {
-            "losses": model.get_losses(),
-            "test_set_accuracies": model.get_test_set_accuracies(),
-            "training_set_accuracies": model.get_training_set_accuracies()
-        }
-        json.dump(data, file)
-        file.close()
+        save_training_info_of_model_to_file(model)
 
         sorted_files = sort_miccai2017_files_by_loss(model.get_model(), model.get_device(), skip_files=included_files)
         included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
 
+def save_included_files_to_file(included_files):
+    included_miccai_files_json_file = open("included_miccai_files.json", "w")
+    json.dump(included_files, included_miccai_files_json_file)
+    included_miccai_files_json_file.close()
 
-def run_model_training():
-    ID = "ResNetSecondModel"
-    model = HeartBBoxNeuralNetwork(id=ID)
-    model.train()
-    file = open(f'{ID}_results.txt', "w")
+def save_training_info_of_model_to_file(model: HeartBBoxNeuralNetwork, saveDirectory = ""):
+    file = open(os.path.join(os.path.join("results", saveDirectory, f'{model.get_id()}_results.txt')), "w")
     data = {
-        "losses": model.get_losses(),
-        "training_set_accuracies": model.get_training_set_accuracies(),
-        "dev_set_accuracies": model.get_dev_set_accuracies(),
-        "test_set_accuracies": model.get_test_set_accuracies(),
-    }
+            "losses": model.get_losses(),
+            "test_set_accuracies": model.get_test_set_accuracies(),
+            "training_set_accuracies": model.get_training_set_accuracies()
+        }
     json.dump(data, file)
     file.close()
 
-run_model_training()
+def init_included_files_query_by_committee(count_of_miccai_files_to_include): 
+    model1 = HeartBBoxNeuralNetwork(
+            "", use_gpu=True)
+    model1.load_checkpoint("checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar")
 
+    model2 = HeartBBoxNeuralNetwork(
+            "", use_gpu=True)
+    model2.load_checkpoint("checkpoint_ResNetSecondModel_epoch_01350_t91.68_d80.46_test75.52.tar")
+    with torch.no_grad():
+        sorted_files = sort_miccai_files_by_committee(committeeMember1=model1.get_model(), committeeMember2=model2.get_model(), device=model1.get_device())
+    return list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include]))
+
+
+def get_model_id_for_query_by_committee_id(iter_count, member_index):
+    return f'ResNetCommitteeMember{str(member_index).zfill(3)}_iter{iter_count}'
+
+qbCResultsDirectory = "ResNetQbCTransferLearningWithFreezeTargetAndSourceDomain"
+def run_iterative_transfer_learning_with_query_by_committee():
+
+    iter_count = 0
+    count_of_miccai_files_to_include = 20
+    
+    test_set_accuracy = 0
+    included_files = init_included_files_query_by_committee(count_of_miccai_files_to_include)
+
+    while test_set_accuracy < 85 and iter_count < 10:
+        model1Id = get_model_id_for_query_by_committee_id(iter_count, 1)
+        model1 =  HeartBBoxNeuralNetwork(
+                model1Id, use_gpu=True, include_miccai_files=included_files)
+        model1_last_checkpoint_file_name = model1.get_last_checkpoint_file_name() or "checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar"
+        model1.load_checkpoint(model1_last_checkpoint_file_name)
+        
+        model2Id = get_model_id_for_query_by_committee_id(iter_count, 2)
+        model2 = HeartBBoxNeuralNetwork(
+                model2Id, use_gpu=True, include_miccai_files=included_files)
+        model2_last_checkpoint_file_name = model2.get_last_checkpoint_file_name() or "checkpoint_ResNetSecondModel_epoch_01350_t91.68_d80.46_test75.52.tar"
+        model2.load_checkpoint(model2_last_checkpoint_file_name)
+
+        save_included_files_to_file(included_files)
+
+        model1.train(should_freeze=True)
+        with torch.no_grad():
+            save_training_info_of_model_to_file(model1, qbCResultsDirectory)
+
+        model2.train(should_freeze=True)
+        with torch.no_grad():
+            model1.get_model().eval()
+            model2.get_model().eval()
+            save_training_info_of_model_to_file(model2, qbCResultsDirectory)
+            test_set_accuracy = (model1.get_test_set_accuracy().item() +  model2.get_test_set_accuracy().item()) / 2
+            log.error(f"Test set accuracy: {test_set_accuracy}")
+
+
+        iter_count = iter_count + 1
+        with torch.no_grad():
+            sorted_files = sort_miccai_files_by_committee(committeeMember1=model1.get_model(), committeeMember2=model2.get_model(), device=model1.get_device(), skip_files=included_files)
+            included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
+    
+run_iterative_transfer_learning_with_query_by_committee()
 #run_iterative_transfer_learning()
-with torch.no_grad():
-   file = open("included_miccai_files.json")
-   included_miccai_files = json.load(file)
-   file.close()
-   #log.error(f'{len(included_miccai_files)}')
-   model = HeartBBoxNeuralNetwork("asd", include_miccai_files=included_miccai_files)
-   dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
-   #model.set_test_dataset(dataset)
-   #test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
-   #model.set_test_data_loader(test_data_loader)
-   model.load_checkpoint("checkpoint_RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__9_epoch_final_t80.36_d0.00_test82.24.tar")
-   model.get_model().eval()
-   #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
-   #log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
-   #log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
-   log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
-   #model.init_data(True)
-   #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
+#with torch.no_grad():
+#    file = open("included_miccai_files.json")
+#    included_miccai_files = json.load(file)
+#    file.close()
+#    #log.error(f'{len(included_miccai_files)}')
+#    model = HeartBBoxNeuralNetwork("asd", include_miccai_files=included_miccai_files)
+#    dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
+#    #model.set_test_dataset(dataset)
+#    #test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
+#    #model.set_test_data_loader(test_data_loader)
+#    model.load_checkpoint("checkpoint_RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__9_epoch_final_t80.36_d0.00_test82.24.tar")
+#    model.get_model().eval()
+#    #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
+#    #log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
+#    #log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
+#    log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
+#    #model.init_data(True)
+#    #log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
 
