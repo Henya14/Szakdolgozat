@@ -105,6 +105,8 @@ def get_distance_matrix_by_relative_entropy(device, skip_files: List[str] = []):
     distanceMatrix = np.zeros((len(stacomDataset), len(miccaiDataset)), dtype=np.float32)
     stacomFiles = []
     miccaiFiles = []
+
+    miccaiImageDistributions = []
     for ci, stacomData in enumerate(stacomDataLoader):
         _, stacomImages, stacomFileNames = get_patient_data(device=device, data=stacomData)
         if stacomFileNames[0] not in stacomFiles:
@@ -120,7 +122,11 @@ def get_distance_matrix_by_relative_entropy(device, skip_files: List[str] = []):
             miccaiImage: Tensor = miccaiImages[0, :]
             miccaiImage = (miccaiImage * 255).int()
             #print(miccaiImage.numpy().shape)
-            miccaiDistribution = get_image_pixel_value_distribution(miccaiImage)
+            if len(miccaiImageDistributions) < len(miccaiDataset):
+                miccaiDistribution = get_image_pixel_value_distribution(miccaiImage)
+                miccaiImageDistributions.append(miccaiDistribution)
+            else:
+                miccaiDistribution =  miccaiImageDistributions[ri]
             #print(miccaiDistribution)
             relativeEntropy = calculate_relative_entropy(miccaiDistribution, stacomDistribution)
             #print(relativeEntropy)
