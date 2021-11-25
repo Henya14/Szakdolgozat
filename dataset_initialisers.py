@@ -146,3 +146,4 @@ data = {
 json.dump(data, file)
 file.close()
 
+#Szia Zsóf
