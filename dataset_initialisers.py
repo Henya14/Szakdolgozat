@@ -10,6 +10,7 @@ from data_analyzer import calculate_relative_entropy, get_image_pixel_value_dist
 from mri_dataset import MRIDataset
 from datasources import Datasource
 from torch import nn
+import json
 
 stacom2019_dev_patients = [*[n for n in range(17, 24)], 44]
 stacom2019_test_patients = [*[n for n in range(24, 31)], 56]
@@ -98,7 +99,7 @@ def sort_miccai_files_by_committee(committeeMember1: nn.Module, committeeMember2
     files = sorted(files, key=lambda x: x[abs_difference_object_key], reverse=True)
     return files
 
-def sort_miccai_files_by_relative_entropy(device, skip_files: List[str] = []):
+def get_distance_matrix_by_relative_entropy(device, skip_files: List[str] = []):
     miccaiDataLoader, miccaiDataset = get_miccai2017_data_loader_and_dataset(skip_files, batch_size=1)
     stacomDataLoader, stacomDataset = get_stacom2019_data_loader_and_dataset(batch_size=1)
     distanceMatrix = np.zeros((len(stacomDataset), len(miccaiDataset)), dtype=np.float32)
@@ -118,7 +119,13 @@ def sort_miccai_files_by_relative_entropy(device, skip_files: List[str] = []):
             relativeEntropy = calculate_relative_entropy(miccaiDistribution, stacomDistribution)
             #print(relativeEntropy)
             distanceMatrix[ci][ri] = relativeEntropy
+    return distanceMatrix
 
 
 
-sort_miccai_files_by_relative_entropy("cpu")
+distmatrix = get_distance_matrix_by_relative_entropy("cpu")
+
+file = open("distanceMatrix.json")
+json.dump(distmatrix.tolist(), file)
+file.close()
+
