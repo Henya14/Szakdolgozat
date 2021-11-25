@@ -103,14 +103,20 @@ def get_distance_matrix_by_relative_entropy(device, skip_files: List[str] = []):
     miccaiDataLoader, miccaiDataset = get_miccai2017_data_loader_and_dataset(skip_files, batch_size=1)
     stacomDataLoader, stacomDataset = get_stacom2019_data_loader_and_dataset(batch_size=1)
     distanceMatrix = np.zeros((len(stacomDataset), len(miccaiDataset)), dtype=np.float32)
+    stacomFiles = []
+    miccaiFiles = []
     for ci, stacomData in enumerate(stacomDataLoader):
         _, stacomImages, stacomFileNames = get_patient_data(device=device, data=stacomData)
+        if stacomFileNames[0] not in stacomFiles:
+                stacomFiles.append(stacomFileNames[0])
         stacomImage: Tensor = stacomImages[0, :]
         stacomImage = (stacomImage * 255).int()
         stacomDistribution = get_image_pixel_value_distribution(stacomImage)
         print(stacomFileNames)
         for ri, miccaiData in enumerate(miccaiDataLoader):
             _, miccaiImages, miccaiFileNames = get_patient_data(device=device, data=miccaiData)
+            if miccaiFileNames[0] not in miccaiFiles:
+                miccaiFiles.append(miccaiFileNames[0])
             miccaiImage: Tensor = miccaiImages[0, :]
             miccaiImage = (miccaiImage * 255).int()
             #print(miccaiImage.numpy().shape)
@@ -119,13 +125,18 @@ def get_distance_matrix_by_relative_entropy(device, skip_files: List[str] = []):
             relativeEntropy = calculate_relative_entropy(miccaiDistribution, stacomDistribution)
             #print(relativeEntropy)
             distanceMatrix[ci][ri] = relativeEntropy
-    return distanceMatrix
+    return distanceMatrix, stacomFiles, miccaiFiles 
 
 
 
-distmatrix = get_distance_matrix_by_relative_entropy("cpu")
+distmatrix, stacomFiles, miccaiFiles = get_distance_matrix_by_relative_entropy("cpu")
 
 file = open("distanceMatrix.json")
-json.dump(distmatrix.tolist(), file)
+data = {
+    "distanceMatrix": distmatrix.tolist(),
+    "stacomFiles": stacomFiles,
+    "miccaiFiles": miccaiFiles,
+}
+json.dump(data, file)
 file.close()
 
