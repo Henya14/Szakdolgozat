@@ -134,16 +134,19 @@ def get_distance_matrix_by_relative_entropy(device, skip_files: List[str] = []):
     return distanceMatrix, stacomFiles, miccaiFiles 
 
 
-
-distmatrix, stacomFiles, miccaiFiles = get_distance_matrix_by_relative_entropy("cpu")
-
-file = open("distanceMatrix.json")
-data = {
-    "distanceMatrix": distmatrix.tolist(),
-    "stacomFiles": stacomFiles,
-    "miccaiFiles": miccaiFiles,
-}
-json.dump(data, file)
-file.close()
+def calculate_and_save_distance_matrix():
+    distmatrix, stacomFiles, miccaiFiles = get_distance_matrix_by_relative_entropy("cpu")
+    
+    print(distmatrix.tolist())
+    print(stacomFiles)
+    print(miccaiFiles)
+    file = open("distanceMatrix.json", "w")
+    data = {
+        "distanceMatrix": distmatrix.tolist(),
+        "stacomFiles": stacomFiles,
+        "miccaiFiles": miccaiFiles,
+    }
+    json.dump(data, file)
+    file.close()
 
 #Szia Zsóf
