@@ -10,7 +10,7 @@ import matplotlib
 from datasources import Datasource
 
 from mri_dataset import MRIDataset
-matplotlib.use("agg")
+#matplotlib.use("agg")
 from matplotlib import image, patches
 from matplotlib import pyplot as plt
 from torch import nn
@@ -77,8 +77,8 @@ class HeartBBoxNeuralNetwork():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 20
-        self.total_num_of_epochs = 599
+        self.batch_size = 900
+        self.total_num_of_epochs = 3000
         self.learning_rate = 0.001
         self.momentum = 0.9
         #self.model = CustomVGG16().to(self.device)
@@ -485,9 +485,9 @@ def print_accuracy_on_datasets():
         log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
         log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
         log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
-        
+
         #model.init_data(True)
-        
+
         dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
         model.set_test_dataset(dataset)
         test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
@@ -497,3 +497,27 @@ def print_accuracy_on_datasets():
 
 
 
+def plot_heatmap():
+    file = open("distanceMatrix.json")
+    data = json.load(file)
+    file.close()
+    distanceMatrix = data["distanceMatrix"]
+    stacomFiles = data["stacomFiles"]
+    miccaiFiles = data["miccaiFiles"]
+
+    plt.imshow(distanceMatrix)
+    
+    plt.show()
+
+#plot_heatmap()
+
+def run_kl_training():
+    file = open("included_miccai_files_KL_div.json", "r")
+    included_files = json.load(file)
+    file.close()
+
+    model = HeartBBoxNeuralNetwork("KLdiv_Source_Target", include_miccai_files=included_files)
+    save_training_info_of_model_to_file(model)
+    model.train(True)
+ 
+run_kl_training()
