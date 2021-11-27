@@ -10,7 +10,7 @@ import matplotlib
 from datasources import Datasource
 
 from mri_dataset import MRIDataset
-#matplotlib.use("agg")
+matplotlib.use("agg")
 from matplotlib import image, patches
 from matplotlib import pyplot as plt
 from torch import nn
@@ -495,21 +495,6 @@ def print_accuracy_on_datasets():
         log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
 
 
-
-
-def plot_heatmap():
-    file = open("distanceMatrix.json")
-    data = json.load(file)
-    file.close()
-    distanceMatrix = data["distanceMatrix"]
-    stacomFiles = data["stacomFiles"]
-    miccaiFiles = data["miccaiFiles"]
-
-    plt.imshow(distanceMatrix)
-    
-    plt.show()
-
-#plot_heatmap()
 
 def run_kl_training():
     file = open("included_miccai_files_KL_div.json", "r")
