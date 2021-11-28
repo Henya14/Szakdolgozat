@@ -77,7 +77,7 @@ class HeartBBoxNeuralNetwork():
         self.id = id
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() and use_gpu else "cpu")
-        self.batch_size = 900
+        self.batch_size = 20
         self.total_num_of_epochs = 3000
         self.learning_rate = 0.001
         self.momentum = 0.9
@@ -466,35 +466,28 @@ def run_iterative_transfer_learning_with_query_by_committee():
             sorted_files = sort_miccai_files_by_committee(committeeMember1=model1.get_model(), committeeMember2=model2.get_model(), device=model1.get_device(), skip_files=included_files)
             included_files.extend(list(map(lambda x: x["file_name"], sorted_files[0:count_of_miccai_files_to_include])))
     
-#run_iterative_transfer_learning_with_query_by_committee()
-#run_iterative_transfer_learning()
-def print_accuracy_on_datasets():
+def print_accuracy_on_datasets(skip_miccai_files_from_test_set, checkpoint_file_name):
     with torch.no_grad():
-        file = open("included_miccai_files_iterative_target_only.json")
-        included_miccai_files = json.load(file)
-        file.close()
-        #log.error(f'{len(included_miccai_files)}')
-        model = HeartBBoxNeuralNetwork("asd")
-        dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
-        #model.set_test_dataset(dataset)
-        #test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
-        #model.set_test_data_loader(test_data_loader)
-        model.load_checkpoint(os.path.join("old_models", "checkpoint_RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__8_epoch_final_t81.48_d0.00_test83.04.tar"))
+        model = HeartBBoxNeuralNetwork("")
+        
+        model.load_checkpoint(checkpoint_file_name)
         model.get_model().eval()
-        log.error(f"{len(model.get_test_dataset())} test data set", )
         log.error(f"STACOM 2019 train set accuracy: {model.get_training_set_accuracy()}" )
         log.error(f"STACOM 2019 dev set accuracy: {model.get_dev_set_accuracy()}")
         log.error(f"STACOM 2019 test set accuracy: {model.get_test_set_accuracy()}" )
 
-        #model.init_data(True)
-
-        dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
+        dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=skip_miccai_files_from_test_set)
         model.set_test_dataset(dataset)
+
         test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
         model.set_test_data_loader(test_data_loader)
-        log.error(f"{len(model.get_test_dataset())} Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
 
+        log.error(f"{len(model.get_test_dataset())} test data. Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
 
+file = open("included_miccai_files_iterative_target_only.json")
+included_miccai_files = json.load(file)
+file.close()
+print_accuracy_on_datasets(skip_miccai_files_from_test_set=included_miccai_files, checkpoint_file_name="checkpoint_KLdiv_Source_Target_epoch_02900_t94.35_d0.00_test79.68.tar")
 
 def run_kl_training():
     file = open("included_miccai_files_KL_div.json", "r")
@@ -502,7 +495,6 @@ def run_kl_training():
     file.close()
 
     model = HeartBBoxNeuralNetwork("KLdiv_Source_Target", include_miccai_files=included_files)
-    save_training_info_of_model_to_file(model)
+    model.load_checkpoint("checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar")
     model.train(True)
- 
-run_kl_training()
+    save_training_info_of_model_to_file(model)
