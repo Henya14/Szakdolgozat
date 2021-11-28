@@ -63,10 +63,10 @@ def plot_trainig_results(first_dataset_accuracy, second_dataset_accuracy, title=
 #plot_trainig_results(*load_train_and_dev_set_accuracy("./VGG_BATCH_NORM_NO_NORM_SECOND_ITER_results.txt"),  "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 2000, 25)])
 # plot_trainig_results(*load_dataset_accuracies("./results/RESNET_FREEZE_results.txt"),
 # epochs=[i for i in range(25, 2000, 25)])
-plot_trainig_results(*load_dataset_accuracies("./results/VGG_Ext_FOURTH_ITER_FREEZE_results.txt"),
-                     epochs=[i for i in range(0, 1400, 25)])
-plot_trainig_results(*load_dataset_accuracies("results/RESNET_FREEZE_FIXED_results.txt"),
-                    "RESNET_FREEZE_FIXED_results.txt", epochs=[i for i in range(25, 2000, 25)])
+#plot_trainig_results(*load_dataset_accuracies("./results/VGG_Ext_FOURTH_ITER_FREEZE_results.txt"),
+#                     epochs=[i for i in range(0, 1400, 25)])
+#plot_trainig_results(*load_dataset_accuracies("results/RESNET_FREEZE_FIXED_results.txt"),
+#                     "RESNET_FREEZE_FIXED_results.txt", epochs=[i for i in range(25, 2000, 25)])
 #plot_trainig_results(*load_train_and_dev_set_accuracy("./ResNet_results.txt"),  "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 1000, 50)])
 # plot_trainig_results(*load_train_and_dev_set_accuracy("./VGG_Ext_FOURTH_ITER_FREEZE_results.txt"),
 #                     "VGG_Ext_BN_NO_NORM_results.txt", epochs=[i for i in range(25, 1401, 25)])
@@ -91,47 +91,56 @@ plot_trainig_results(*load_dataset_accuracies("results/RESNET_FREEZE_FIXED_resul
 # plot_trainig_results(transfer_learning_train_accuracy, transfer_learning_test_accuracy, epochs=[
 #                     i for i in range(50, 775, 50)], second_dataset_label="test set pontosság")
 
-iterative_transfer_learning_train_set_accuracy = []
-iterative_transfer_learning_test_set_accuracy = []
-
-# for i in range(10):
-#    (train, test) = load_dataset_accuracies(f'RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__{i}_results.txt',first_dataset_key="training_set_accuracies" , second_dataset_key="test_set_accuracies")
-#    iterative_transfer_learning_train_set_accuracy.extend(train)
-#    iterative_transfer_learning_test_set_accuracy.extend(test)
-#iterative_transfer_learning_test_set_accuracy = [68.53, 77.76, 77.17, 77.23, 78.95, 73.86, 79.34, 79.62, 81.65, 80.47]
-#plot_trainig_results(first_dataset_accuracy=iterative_transfer_learning_train_set_accuracy, second_dataset_accuracy=iterative_transfer_learning_test_set_accuracy, epochs=[i for i in range(0, 6000, 600)], second_dataset_label="teszt set pontosság")
-#epochs = []
-#train_accuracies = []
-#dev_accuracies = []
-#test_accuracies = []
+#iterative_transfer_learning_train_set_accuracy = []
+#iterative_transfer_learning_test_set_accuracy = []
 #
-#files = [f for f in os.listdir() if os.path.isfile(os.path.join("", f)) if f.find("ResNetCommitteeMember") != -1]
+## for i in range(10):
+##    (train, test) = load_dataset_accuracies(f'RESNET_TRANSFER_LEARNING_ITER_STACOM_EXCLUDE__{i}_results.txt',first_dataset_key="training_set_accuracies" , second_dataset_key="test_set_accuracies")
+##    iterative_transfer_learning_train_set_accuracy.extend(train)
+##    iterative_transfer_learning_test_set_accuracy.extend(test)
+##iterative_transfer_learning_test_set_accuracy = [68.53, 77.76, 77.17, 77.23, 78.95, 73.86, 79.34, 79.62, 81.65, 80.47]
+##plot_trainig_results(first_dataset_accuracy=iterative_transfer_learning_train_set_accuracy, second_dataset_accuracy=iterative_transfer_learning_test_set_accuracy, epochs=[i for i in range(0, 6000, 600)], second_dataset_label="teszt set pontosság")
+##epochs = []
+##train_accuracies = []
+##dev_accuracies = []
+##test_accuracies = []
+##
+#files = [f for f in os.listdir(os.path.join("results","ResNetQbCTransferLearningWithFreezeTargetAndSourceDomain")) if os.path.isfile(os.path.join("results","ResNetQbCTransferLearningWithFreezeTargetAndSourceDomain", f))
+#         if f.find("ResNetCommitteeMember") != -1]
+#print(files)
 #cm1_train = []
 #cm1_test = []
 #
 #cm2_train = []
 #cm2_test = []
-# for f in files:
-#    (train_set_acc, test_set_acc) = load_dataset_accuracies(f, second_dataset_key="test_set_accuracies")
+#for f in files:
+#    print(f)
+#    (train_set_acc, test_set_acc) = load_dataset_accuracies(
+#        os.path.join("results","ResNetQbCTransferLearningWithFreezeTargetAndSourceDomain",f ), second_dataset_key="test_set_accuracies")
 #    if(f.find("001") != -1):
 #        cm1_train.extend(train_set_acc)
 #        cm1_test.extend(test_set_acc)
 #    else:
 #        cm2_train.extend(train_set_acc)
 #        cm2_test.extend(test_set_acc)
-#
-#epochs = [e for e in range(0, 5500, 50)]
+#for c in cm1_test:
+#    print(c)
+#epochs = [e for e in range(0, 3300, 50)]
 #
 ##plt.plot(epochs, cm1_train, label="ResNet1 train set pontosság")
 #plt.plot(epochs, cm1_test, label="ResNet1 teszt set pontosság")
 ##plt.plot(epochs, cm2_train, label="ResNet2 train set pontosság")
 #plt.plot(epochs, cm2_test, label="ResNet2 teszt set pontosság")
-# for idx, epoch  in enumerate(range(0, 5000, 550)):
-#        r = 0.9 - 0.1*idx
-#        g = 0.05*idx
-#        plt.axvline(x=epoch,color=(r, g, 0.9))
-#        plt.text(epoch+45, 10, f'{20 + 20*idx} db Miccai2017-es adat', rotation=-90)
+#for idx, epoch in enumerate(range(0, 5000, 550)):
+#    r = 0.9 - 0.1*idx
+#    g = 0.05*idx
+#    plt.axvline(x=epoch, color=(r, g, 0.9))
+#    plt.text(epoch+45, 10,
+#             f'{20 + 20*idx} db Miccai2017-es adat', rotation=-90)
 #plt.xlim(-10, epochs[-1] + 10)
 #plt.ylim([0, 100])
-# plt.legend()
-# plt.show()
+#plt.legend()
+#plt.show()
+
+
+#plot_trainig_results(*load_dataset_accuracies(os.path.join("results","KLdiv_Source_Target_results.txt"), second_dataset_key="test_set_accuracies"), epochs=[i for i in range(0, 3000, 50)], second_dataset_label="teszt set pontosság")
