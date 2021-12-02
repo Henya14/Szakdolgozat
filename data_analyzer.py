@@ -30,7 +30,7 @@ def plot_pascal_bounding_box_point_distribution(data_loader):
     plt.ylim((constants.NN_IMAGE_INPUT_SIZE, 0))
     plt.ylabel("Y (pixel)")
     plt.scatter(upper_left_x_coords, upper_left_y_coords,
-                c='C0', label="Balfelső pontok", alpha=0.5)
+                c='C0', label="Bal felső pontok", alpha=0.5)
     plt.scatter(lower_right_x_coords, lower_right_y_coords,
                 c='C1', label="Jobb alsó pontok", alpha=0.5)
 
