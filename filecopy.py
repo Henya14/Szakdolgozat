@@ -2,7 +2,6 @@ import shutil
 import os
 from os.path import isfile, isdir
 import json
-import numpy as np
 import matplotlib as plt
 
 

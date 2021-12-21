@@ -11,7 +11,7 @@ import numpy as np
 import json
 from datasources import Datasource
 import copy
-from tkinter import Button, Label, Tk, Canvas, Frame, Text
+from tkinter import Button, Label, Tk, Canvas, Frame
 from PIL import ImageTk, Image
 import albumentations as alb
 #from nilearn import image
