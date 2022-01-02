@@ -24,7 +24,7 @@ from bounding_box_converters import (convert_yolo_to_coco,
 from bounding_box_utils import intersection_over_union
 from dataset_initialisers import init_stacom2019_datasets, init_stacom_miccai_dataset, init_whole_miccai2017_dataset, sort_miccai2017_files_by_loss, sort_miccai_files_by_committee
 from resnet_custom import CustomResNet
-from vgg_16_custom import CustomVGG16
+from vgg_custom import CustomVGG
 
 logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 
