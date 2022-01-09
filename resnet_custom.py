@@ -4,7 +4,6 @@ from resnet_modules import ResNetConvolutionalNetwork, ResNetFCNetwork
 
 
 class CustomResNet(nn.Module):
-
     def __init__(self):
         super(CustomResNet, self).__init__()
         self.network = nn.Sequential(ResNetConvolutionalNetwork(),

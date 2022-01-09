@@ -20,8 +20,8 @@ import albumentations as alb
 MAT_FILE_FILE_EXTENSION = "mat"
 BOUNDING_BOX_FILE_EXTENSION = "json"
 
-STACOM2019_WORKING_DIRECTORY = 'D:\\Szakdolgozat\\Data\\stacom2019\\TrainingData_LVQuan19\\'
-MICCAI2017_WORKING_DIRECTORY = 'D:\\Szakdolgozat\\Data\\miccai2017\\training\\'
+STACOM2019_WORKING_DIRECTORY = 'E:\\Szakdolgozat\\Program\\Data\\Data\\stacom2019\\TrainingData_LVQuan19\\'
+MICCAI2017_WORKING_DIRECTORY = 'E:\\Szakdolgozat\\Program\\Data\\Data\\miccai2017\\training\\'
 
 #miccai2017_folders = [f for f in os.listdir(MICCAI2017_WORKING_DIRECTORY) if isdir(os.path.join(MICCAI2017_WORKING_DIRECTORY, f))]
 #stacom2019_files = [f for f in os.listdir(STACOM2019_WORKING_DIRECTORY) if isfile(os.path.join(STACOM2019_WORKING_DIRECTORY, f))]
@@ -30,17 +30,29 @@ MICCAI2017_WORKING_DIRECTORY = 'D:\\Szakdolgozat\\Data\\miccai2017\\training\\'
 #mat_files = list(filter(lambda f: f.split('.')[1] == MAT_FILE_FILE_EXTENSION ,stacom2019_files))
 #bounding_box_files = list(filter(lambda f: f.split('.')[1] == BOUNDING_BOX_FILE_EXTENSION ,stacom2019_files))
 
+#stacom2019_files = [f for f in os.listdir(os.path.join("Data", "done_data2", "stacom2019")) if isfile(os.path.join("Data", "done_data2", "stacom2019", f))]
+#
+#stacom2019_files = list(filter(lambda f: f.find("patient001") != -1 and f.find("image") != -1, stacom2019_files))
+#
+#images = []
+#for image_file in stacom2019_files:
+#    file = open(os.path.join("Data", "done_data2", "stacom2019", image_file))
+#    img = json.load(file)
+#    images.append(img)
+#    file.close()
+#display_all_images([], np.array(images))
+
 def display_all_images(bounding_box, images):
-    number_of_images = images.shape[-1]
+    number_of_images = images.shape[0]
     rows = int(number_of_images / 4)
     cols = int(number_of_images / (rows)) + 1
     print(cols, rows)
     fig = plt.figure(figsize=(rows, cols))
-    for i in range(images.shape[-1]):
+    for i in range(images.shape[0]):
         ax = fig.add_subplot(rows, cols, i + 1)
-        plt.imshow(images[:, :, i], interpolation='nearest')
-        ax.add_patch(patches.Rectangle(
-            bounding_box["p0"], width=bounding_box["width"], height=bounding_box["height"], edgecolor="r", facecolor='none'))
+        plt.imshow(images[i, :, :], interpolation='nearest')
+        #ax.add_patch(patches.Rectangle(
+        #    bounding_box["p0"], width=bounding_box["width"], height=bounding_box["height"], edgecolor="r", facecolor='none'))
         plt.draw()
     plt.show()
 
@@ -469,4 +481,4 @@ def get_datasource_type():
 
 
 gui_bounding_box_drawer()
-#run_simple_bounding_box_drawer(DataSource, MICCAI2017_WORKING_DIRECTORY, miccai2017_folders, mat_files, display_console_options)
+#run_simple_bounding_box_drawer(Datasource.MICCAI2017, MICCAI2017_WORKING_DIRECTORY, miccai2017_folders=miccai2017_folders, mat_files=mat_files, display_console_options=display_console_options)

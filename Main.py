@@ -31,8 +31,7 @@ logging.basicConfig(format='[%(asctime)-15s]: %(message)s')
 log = logging.getLogger(__name__)
 
 
-def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num, loss, id, IOUs=None):
-    save_dir = "output"
+def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tensor, epoch_num, loss, id, save_dir = "output", IOUs=None):
     number_of_images = images.size()[0]
     rows = max(int(number_of_images / 4), 1)
     cols = int(number_of_images / (rows)) + 1
@@ -43,9 +42,9 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
         ax = fig.add_subplot(rows, cols, i + 1)
         ax.set_axis_off()
         if IOUs:
-            ax.set_title(f'{IOUs[i]:.2f}')
+            ax.set_title(f'{(IOUs[i]*100):.2f}%')
         plt.imshow(images[i, :, :, :].reshape(constants.NN_IMAGE_INPUT_SIZE,
-                   constants.NN_IMAGE_INPUT_SIZE), interpolation="nearest")
+                   constants.NN_IMAGE_INPUT_SIZE), cmap=plt.get_cmap('gray'), interpolation="nearest")
         pred_bbox = pred_bboxes[i, :]
         #pred_bbox = normalisers.denormalize_bbox(pred_bboxes[i, :])
         pred_bbox = convert_yolo_to_coco(pred_bbox)
@@ -68,7 +67,7 @@ def save_bounding_boxes(pred_bboxes: Tensor, actual_bboxes: Tensor, images: Tens
     # log.error(os.path.join(
     #    save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'))
     plt.savefig(os.path.join(
-        save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=200)
+        save_dir, f'output_{id}_e{str(epoch_num).zfill(0)}_l_{loss}.png'), dpi=2000)
     plt.close()
 
 
@@ -81,7 +80,7 @@ class HeartBBoxNeuralNetwork():
         self.total_num_of_epochs = 3000
         self.learning_rate = 0.001
         self.momentum = 0.9
-        #self.model = CustomVGG16().to(self.device)
+        #self.model = CustomVGG().to(self.device)
         self.model = CustomResNet().to(self.device)
         self.parameter_list_len = len(list(self.model.parameters()))
         self.freeze_width_height = freeze_width_height
@@ -296,6 +295,7 @@ class HeartBBoxNeuralNetwork():
         return total_IOU
 
     def mutogatnivalo(self, data_loader, id):
+        self.model.eval()
         with torch.no_grad():
             for mini_batch_num, data in enumerate(data_loader):
                 bounding_boxes = (data["boundingbox"]).to(self.device)
@@ -304,7 +304,8 @@ class HeartBBoxNeuralNetwork():
                 IOU, IOUs = self.calculate_IOU(
                     Y_pred.to("cpu"), bounding_boxes.to("cpu"))
                 save_bounding_boxes(pred_bboxes=Y_pred.to("cpu"), actual_bboxes=bounding_boxes.to("cpu"), images=images.to(
-                    "cpu"), epoch_num=0, loss=0, id=f'{id}_{mini_batch_num}', IOUs=IOUs)
+                    "cpu"), epoch_num=0, loss=0, id=f'{id}_{mini_batch_num}',save_dir=os.path.join("output", id) , IOUs=IOUs)
+
     def calculate_IOU(self, predicted_bboxes, actual_bboxes):
         total_IOU_value = 0.0
         IOUs = []
@@ -484,10 +485,10 @@ def print_accuracy_on_datasets(skip_miccai_files_from_test_set, checkpoint_file_
 
         log.error(f"{len(model.get_test_dataset())} test data. Miccai2017 accuracy: {model.get_test_set_accuracy()}", )
 
-file = open("included_miccai_files_iterative_target_only.json")
-included_miccai_files = json.load(file)
-file.close()
-print_accuracy_on_datasets(skip_miccai_files_from_test_set=included_miccai_files, checkpoint_file_name="checkpoint_KLdiv_Source_Target_epoch_02900_t94.35_d0.00_test79.68.tar")
+#file = open("included_miccai_files_iterative_target_only.json")
+#included_miccai_files = json.load(file)
+#file.close()
+#print_accuracy_on_datasets(skip_miccai_files_from_test_set=included_miccai_files, checkpoint_file_name="checkpoint_KLdiv_Source_Target_epoch_02900_t94.35_d0.00_test79.68.tar")
 
 def run_kl_training():
     file = open("included_miccai_files_KL_div.json", "r")
@@ -498,3 +499,20 @@ def run_kl_training():
     model.load_checkpoint("checkpoint_RESNET_POINT_FREEZE_epoch_01075_t93.57_d85.49_test88.72.tar")
     model.train(True)
     save_training_info_of_model_to_file(model)
+
+def mutogatnivalo():
+    file = open("included_miccai_files_QbC_no_freeze.json")
+    included_miccai_files = json.load(file)
+    file.close()
+    
+    model = HeartBBoxNeuralNetwork("asd", use_gpu=True)
+    model.load_checkpoint(os.path.join("old_models", "ResNetQbCNoFreeze", "checkpoint_ResNetCommitteeMember001_iter8_epoch_00350_t84.93_d0.00_test83.40.tar"))
+
+    dataset = MRIDataset(Datasource.MICCAI2017, use_augmentation=False, use_normalization=False, use_equalization=True, skip_files=included_miccai_files)
+    model.set_test_dataset(dataset)
+    test_data_loader = DataLoader(dataset,batch_size=10, shuffle=False)
+    model.set_test_data_loader(test_data_loader)
+    
+    model.mutogatnivalo(model.get_test_data_loader(), "RESNET_TRANSFER_83_40_MICCAI")
+
+mutogatnivalo()

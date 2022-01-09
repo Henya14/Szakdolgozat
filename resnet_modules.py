@@ -29,14 +29,12 @@ class ResidualBlock(nn.Module):
             in_channels=out_channels, out_channels=out_channels, stride=1, padding="same")
         self.Relu_2 = nn.LeakyReLU()
         self.shortcut = nn.Sequential(nn.BatchNorm2d(num_features=self.in_channels), nn.Conv2d(in_channels=self.in_channels, out_channels=self.out_channels,
-                                                                                               kernel_size=1, stride=2, padding="valid", bias=False))if self.are_channels_halved else None
+                                                                                               kernel_size=1, stride=2, padding="valid", bias=False)) if self.are_channels_halved else None
 
     def forward(self, x):
         result = self.BatchNorm_Conv2D_Layer_1(x)
         result = self.Relu_1(result)
-
         result = self.BatchNorm_Conv2D_Layer_2(result)
-
         if self.are_channels_halved:
             x = self.shortcut(x)
 
