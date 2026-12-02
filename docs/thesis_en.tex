@@ -1,0 +1,585 @@
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{12pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+\graphicspath{{figures/}}
+\newcommand{\fig}[3][0.8]{\begin{figure}[htbp]\centering\includegraphics[width=#1\textwidth]{#2}\caption{#3}\end{figure}}
+
+\hypersetup{pdftitle={Processing Heterogeneous MRI Data with Deep Learning},pdfauthor={Henrik Rudolf Élő}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\large Budapest University of Technology and Economics\\
+Faculty of Electrical Engineering and Informatics\\
+Department of Measurement and Information Systems\par}
+\vspace{5cm}
+{\Huge\bfseries Processing Heterogeneous MRI Data\\[0.3em] with Deep Learning\par}
+\vspace{1cm}
+{\Large Bachelor's Thesis\par}
+\vfill
+\begin{tabular}{l@{\hspace{6cm}}l}
+\textit{Author} & \textit{Supervisor}\\
+Henrik Rudolf Élő & Ádám Budai
+\end{tabular}
+\vspace{2cm}
+
+{\large December 2, 2021\par}
+\vspace{1cm}
+{\small English translation of the original Hungarian thesis\\
+\textit{Heterogén MRI adatok feldolgozása mélytanulással}\par}
+\end{titlepage}
+
+\tableofcontents
+
+\chapter*{Student Declaration}
+\addcontentsline{toc}{chapter}{Student Declaration}
+\textit{(Translation of the declaration in the original thesis.)}\medskip
+
+I, the undersigned Henrik Rudolf Élő, a final-year student, declare that I prepared this thesis myself, without any unauthorized help, and that I used only the sources given (literature, tools, etc.). Every part that I took from another source, either word for word or rephrased with the same meaning, is clearly marked with a reference to its source.
+
+I consent to BME VIK publishing the basic data of this work (author(s), title, English and Hungarian abstract, year of completion, name(s) of supervisor(s)) in a publicly accessible electronic form, and the full text of the work via the university's internal network (or for authenticated users). I declare that the submitted work and its electronic version are identical. In the case of theses classified with the dean's permission, the text of the thesis becomes accessible only after 3 years.
+
+\bigskip
+\noindent Budapest, December 2, 2021\hfill Henrik Rudolf Élő, student
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+One of the leading branches of medical image processing is the analysis of many kinds of recordings of different organs. A major problem with these analyses is that, while neural networks perform well on data coming from one type of device, they solve the same task with significantly lower accuracy on input from another machine. In my thesis I explore this problem and look for ways to improve the accuracy of neural networks on heterogeneous data with as little retraining as possible. I mainly work with two datasets of cardiac MRI recordings, obtained from different freely available online sources. To localize the heart, I use and modify convolutional neural network architectures that have previously performed well in object localization and/or image classification. After cleaning the data, the different models reached an accuracy above 85\% on one of the datasets. I tried different methods to select the images that could be useful for training the network, and using them, after some retraining, the models also reached around 81\% on the other dataset with fewer than 200 new MRI images.
+
+\chapter{Introduction}
+In my thesis I try out different neural network architectures. I train these networks to determine the location of the heart on MRI recordings as accurately as possible.
+
+Why is this topic worth discussing? On the one hand, I believe artificial intelligence is worth working with because it has already produced many promising results in various fields, and I am sure that its popularity will not fade; on the contrary, within the next 5--20 years it will become one of the most important parts of the software profession. In fact, I am convinced that during this time it will find its way into every profession and will be unavoidable wherever one goes.
+
+Introducing artificial intelligence into healthcare is an active field of research, but what is one of the biggest obstacles for medical AI today? Harold P.\ Lehmann explains in his Coursera course on health informatics~\cite{lehmann}, and this article~\cite{thimbleby} also describes, that healthcare holds an enormous amount of data, and thanks to new devices available to ordinary people, this will only keep growing. This data can be very diverse, and even two hospitals within one country may store their data in databases with different schemas. Such heterogeneous, diverse data is a big challenge for today's AI systems: one can observe that even if a disease classifier performs well on recordings from one type of MRI machine, it performs significantly worse on other machines. In my thesis I look for different solutions to make neural networks perform well on heterogeneous data as well.
+
+I start the thesis with a short overview of neural networks and how they learn. In the third chapter I describe how I put together the dataset for my neural networks. In the fourth chapter I examine the VGG~\cite{vgg} architecture, and in the fifth the ResNet~\cite{resnet}. In the sixth chapter I take a deeper look at the data and clean it. In the seventh chapter I try to improve the networks' performance with techniques taken from various papers. In the eighth chapter I try to increase the accuracy on the Miccai2017 dataset. In the ninth chapter I summarize what I achieved and how the work in this thesis can be taken further.
+
+\chapter{A Short Introduction to Neural Networks}
+While writing my thesis I got to know two kinds of neural networks: classical and convolutional neural networks. The Coursera courses ``Neural Networks and Deep Learning''~\cite{nndl} and ``Convolutional Neural Networks''~\cite{cnn}, as well as Patrick Loeber's YouTube video ``Deep Learning With PyTorch''~\cite{loeber}, were a great help in writing this chapter.
+
+\section{Neural networks}
+Classical neural networks are networks whose basic building block is the node. These nodes usually have two parameters: a weight matrix $W$ and a bias vector $b$. Each node performs calculations on the data it receives as its input ($X$). These calculations produce the node's output ($Y$). A node usually performs a calculation in two steps. First, it multiplies the input $X$ by its weight matrix ($W$), then adds its bias vector ($b$) to the product. We call the result of this calculation $Z$. The calculation can be written as:
+\begin{equation}
+Z = W \cdot X + b
+\end{equation}
+After the node has calculated $Z$, the next step is to compute the value of the activation function. The value of this function is the node's output ($Y$).
+\begin{equation}
+Y = \mathrm{activation}(Z)
+\end{equation}
+Here the activation can be many different functions. Two frequently used ones are the sigmoid\footnote{Sigmoid: \url{https://en.wikipedia.org/wiki/Sigmoid_function}} and the ReLU\footnote{ReLU: \url{https://en.wikipedia.org/wiki/Rectifier_(neural_networks)}} (Rectified Linear Unit).
+\begin{equation}
+\mathrm{sigmoid}(Z) = \frac{1}{1+e^{-Z}}
+\end{equation}
+\begin{equation}
+\mathrm{ReLU}(Z) = \max(Z, 0)
+\end{equation}
+
+\fig[0.55]{i00}{A node}
+
+In neural networks, nodes are grouped into layers. The layer that receives the input is the input layer. The layer at the end of the network, where the network produces its output, is the output layer. The layers between the input and the output layer are called hidden layers. The nodes of each layer are connected to all nodes in the neighbouring layers, which is why such layers are also called fully connected layers.
+
+How does a neural network learn anything at all? The answer lies in the parameters of the nodes: the weight matrix $W$ and the bias vector $b$. When all layers have performed their calculations and we get the final output ($Y$), we call it forward propagation. Then we calculate the value of the loss function for each output $y$. The loss function determines how well the predicted $y$ was hit. The loss function can also take many forms. After calculating the individual losses, the network can calculate the value of the cost function, which tells how well the network performs on the whole dataset. An example of a cost function is one that takes the average of the losses of the individual outputs. These calculations are followed by backward propagation, where the derivative of the cost function with respect to the learnable parameters is calculated. I think backward propagation is best explained with a simple example, so let us take the simple neural network shown in Figure~\ref{fig:simple}.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.55\textwidth]{i01}\caption{A simple neural network}\label{fig:simple}\end{figure}
+
+In this network, if during forward propagation node $A$ stores the derivative $\frac{\partial Y}{\partial W}$ when calculating $Y$, and stores the derivative $\frac{\partial loss}{\partial Y}$ when calculating the loss from $Y$, then, if $W$ is one of the learnable parameters, $\frac{\partial loss}{\partial W}$ can be calculated using the chain rule\footnote{Chain rule: \url{https://en.wikipedia.org/wiki/Chain_rule}}, which states:
+\begin{equation}
+\frac{\partial Z}{\partial X} = \frac{\partial Z}{\partial Y}\cdot\frac{\partial Y}{\partial X}
+\end{equation}
+And since the node stored $\frac{\partial Y}{\partial W}$ and $\frac{\partial loss}{\partial Y}$:
+\begin{equation}
+\frac{\partial loss}{\partial W} = \frac{\partial loss}{\partial Y}\cdot\frac{\partial Y}{\partial W}
+\end{equation}
+
+But why do we need this derivative? The answer is simple: if we want our network to perform well, that is, to have a low cost, we have to find the value of $W$ for which the cost function is minimal. This search for the minimum is what we call the learning of the network. After backward propagation, the network updates the learnable parameters so that they get as close as possible to the (hopefully) global minimum. This is why we need the derivative: if the network subtracts from the parameter the product of the derivative and a number between 0 and 1, and does this at every subsequent point, it will sooner or later reach a minimum. So $W$ is updated as follows:
+\begin{equation}
+W = W - learning\_rate \cdot \frac{\partial loss}{\partial W}
+\end{equation}
+where the learning rate is a hyperparameter ($0 < learning\_rate \le 1$) that determines how large steps we take when updating the network's learnable parameters.
+
+What is a hyperparameter? Hyperparameters are parameters in neural networks that influence learning. We set them by hand, and they usually do not change during training. There are no universally perfect values for hyperparameters; one always has to find out by experimenting which settings make a given model perform best.
+
+But why do we need a learning rate; wouldn't it be simpler to just subtract the derivative or a multiple of it? In some cases this would work, for example where the minimum is still far away, because then the network would approach it quickly. But where the minimum is already close, the network can easily overshoot and end up even further away. In fact, large learning rates usually cause the network to converge to the minimum much more slowly or never, because with a learning rate that is too large it often keeps jumping around the minimum.
+
+After forward propagation, backward propagation and the parameter update, one iteration of training is complete. If we repeat this many times, the network learns more and more and becomes better and better at predicting $Y$.
+
+\section{Convolutional neural networks}
+Convolutional neural networks work very similarly to classical neural networks. The difference is that the individual layers convolve their input with their own filters, which are usually two- or three-dimensional. In these networks the elements of the filters are the learnable parameters, but there are also layers (e.g.\ pooling layers) that only perform a fixed calculation. At the end of convolutional neural networks there are usually fully connected layers, identical to those of classical neural networks. Here too, passing the input through the network is called forward propagation. I will not present backward propagation for these networks, since it is considerably more complicated and well beyond the scope of this thesis. Interested readers can find a satisfying explanation in this article.\footnote{\url{https://www.jefkine.com/general/2016/09/05/backpropagation-in-convolutional-neural-networks/}}
+
+What are such networks used for? They are typically applied when the inputs are images. Convolutional networks are preferred for image processing because a convolution requires far fewer calculations than feeding each pixel of the image into a separate node. Such networks are excellent for image classification, object detection and image segmentation.
+
+\chapter{Preparing the Data}
+Discussing how the data was obtained and prepared is unavoidable, since experience shows that in some AI projects up to 80\% of the time is spent on obtaining, preparing and cleaning data.
+
+\section{About the data}
+In my thesis I work with cardiac MRI recordings. Luckily, I did not have to knock on the doors of cardiology departments in the hope of a little data, since my supervisor had several cardiac MRI datasets, so obtaining the data did not take much time. The first is the Automated Cardiac Diagnosis Challenge -- MICCAI 2017\footnote{MICCAI 2017: \url{https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html}}, which contains anonymized cardiac MRI recordings of one hundred patients. In this dataset each recording consists of images of slices along one axis of the heart. The other dataset is the Left Ventricle Full Quantification Challenge -- MICCAI 2019\footnote{MICCAI 2019: \url{https://lvquan19.github.io/}}, which contains cardiac MRI recordings of 56 patients. I will also refer to this dataset as STACOM2019. In this dataset the MRI images of a recording show the same slice of the heart, but in different phases of the cardiac cycle.
+
+\section{Processing the data}
+Processing the data for my neural network meant drawing on each MRI image the smallest rectangle that contained the heart. From now on I will also call these rectangles bounding boxes. The NumPy\footnote{NumPy: \url{https://numpy.org/}} library was a great help in processing the data. In the first iteration I wrote a console program in which a bounding rectangle could be given with 4 numbers: the $x$ and $y$ coordinates of the top-left corner, and the width and height of the rectangle. Drawing the rectangles this way took an enormous amount of time. After I had drawn, for each patient, a bounding box that roughly contained the heart across the recording, I consulted my supervisor, and we concluded that it would be better to draw the rectangle separately on every image. Until then I had only needed to draw 150 rectangles, but under the new rules it would have been about 3000. To make my job easier, I wrote a simple graphical Python program using the tkinter\footnote{tkinter: \url{https://docs.python.org/3/library/tk.html}} library, with which the bounding boxes could be edited quickly and efficiently. Although drawing bounding rectangles is not a difficult task, doing it for 3000 images can be incredibly time-consuming, and it makes one wonder whether this could somehow be done by a program, followed by the bitter realization that this is exactly the kind of program I want to create, and since I am not a time traveller, I have to go through with it. On the positive side, drawing 3000 bounding boxes with the graphical interface took much less time than drawing 150 with the console program. This proves that writing the graphical program was worth the time invested, and who knows, maybe I can use it again in the future to draw bounding boxes if I want to build another object localization AI.
+
+\fig[0.7]{i03}{The user interface of the bounding box drawer}
+
+\section{Schema of the processed data}
+But what is a bounding box drawing program worth if it does not save the data of the drawn rectangles? Nothing, so I saved each MRI image and its bounding box into two separate \texttt{.json} files. The images got the extension \texttt{\{dataset\_type\}.image.json}, where \texttt{\{dataset\_type\}} is the type of the dataset, either \texttt{miccai2017} or \texttt{stacom2019}. The bounding boxes got the extension \texttt{\{dataset\_type\}.boundingbox.json}, where \texttt{\{dataset\_type\}} means the same as for the images. The bounding box \texttt{.json} file looks like this:
+\begin{verbatim}
+{
+  "p0": [x, y],
+  "width": ...,
+  "height": ...,
+  "image_location": ...
+}
+\end{verbatim}
+Here \texttt{"p0"} gives the coordinates of the top-left corner of the bounding box, while \texttt{"width"} and \texttt{"height"} store the width and height of the rectangle in pixels. \texttt{"image\_location"} contains the path of the image's \texttt{.json} file; this links the two files (as does the almost identical file name).
+
+I do not store the image in this \texttt{.json} as well because in PyTorch a dataset can be loaded in smaller parts. When loading these parts, it is enough to load only the small data, or information about where the larger data can be found. So when loading a part, I only load the bounding box data and the path of the image. When the image is needed, I load the image file using the path and apply the necessary transformations. The image's \texttt{.json} file stores the colour value of each pixel in a list. The image file contains no reference to the bounding box file, as that would introduce unnecessary redundancy.
+
+\section{Lessons learned}
+While preparing the data, I was surprised to find that the stereotype spread by people working in AI is very true and not an exaggeration at all. Preparing data for neural networks can take an enormous amount of time. (This was a completely new experience for me, since in the deep learning courses I had taken so far, prepared data was always waiting for me. I think this part should be shown at least once in such courses.) I gained a lot of experience and wrote a graphical bounding box editor that I will be able to use in later deep learning projects. It is important to note that in this step I did not yet really analyse the data; the only thing I noticed was that at least 90\% of the bounding boxes are in the middle of the MRI images. (Since these recordings are made by rational people, it makes sense to put the important part in the centre.) This definitely has to be corrected, but for now, while building the models, I assume that there is no bias in the data.
+
+\chapter{VGG-Based Model}
+After preparing the data, everything was ready for me to finally start designing the neural network. Since the network receives images as input, I decided that a convolutional neural network would be best. The VGG-16~\cite{vgg} architecture, which achieved very good results in both image classification and object localization, seemed an excellent starting point for the first model.
+
+\section{The architecture}
+As mentioned, I built this model after the VGG-16~\cite{vgg} network. The model contains both convolutional and classical neural network layers. The essence of VGG is that the network is deep, i.e.\ it contains many layers, so it can learn to recognize more complex things. Throughout the thesis I built the neural networks with PyTorch\footnote{PyTorch: \url{https://pytorch.org/}}. The architecture is shown in Figure~\ref{fig:vgg}. The convolutional layers of my model and VGG-16 are almost identical, except that the input of my network is $266\times266\times1$, since the MRI images are greyscale, while VGG-16 takes $224\times224\times3$. The bigger difference is in the fully connected (FC) layers. While VGG-16 has 3 fully connected layers, my implementation has 5. Of these 5, the first two follow the VGG paper, with 4096 nodes each; the differences start from here, as my 3rd and 4th FC layers have 2048 and 1024 units respectively. The last layer, the output, also differs.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{i04}\caption{Modified VGG neural network\protect\footnotemark}\label{fig:vgg}\end{figure}
+\footnotetext{The network diagram was made with Alexander Lenail's NN-SVG tool: \url{https://alexlenail.me/NN-SVG/}}
+
+The output of my model is a 4-dimensional vector containing the coordinates of the two points of the bounding rectangle shown in Figure~\ref{fig:bbox}, in the form $[x_1, y_1, x_2, y_2]$. I made some of the figures in this thesis with Microsoft Paint. This output differs from the output of the VGG object localization model in that there the 4-dimensional output $[x_1, y_1, width, height]$ gives the coordinates of one corner of the rectangle, its width and its height. (And, of course, in that VGG can determine the bounding boxes of 1000 classes, while mine can only do one.)
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.45\textwidth]{i06}\caption{The coordinates of the bounding box}\label{fig:bbox}\end{figure}
+
+\subsection{The layers of the network}
+The convolutional layers of the network use $3\times3$ filters with ``same'' padding, i.e.\ the padding is such that the output after convolution has the same size as the input. The stride of every convolution is 1. Every convolution is followed by a ReLU activation layer. Each convolutional block is followed by a MAX-POOL layer, which returns the maximum of each region, with a $2\times2$ filter and a stride of 2. Because of these parameters, the MAX-POOL layer halves the width and height of its input. All convolutional blocks are followed by a Flatten layer, which turns the multi-dimensional convolutional output into a one-dimensional, ``flat'' vector so that it can be fed into the fully connected layers. Each fully connected layer is also followed by a ReLU activation layer.
+
+\section{Data preparation}
+Once the model was implemented, it was almost ready for training. Almost, because I still had to split the dataset into smaller sets. On my supervisor's advice, 70\% of the data went into the train set, 15\% into the dev set and the remaining 15\% into the test set. I also applied augmentation, since it was visible in the dataset that a large part of the bounding boxes is in the centre of the MRI images. I did the augmentation with the albumentations\footnote{albumentations: \url{https://albumentations.ai/}} library. I applied random image stretching, random 90-degree rotation, which rotates the image by a random multiple of 90 degrees, and random cropping, which cuts out a random part of the image.
+
+\section{Evaluating accuracy}
+I evaluate the accuracy of the network's outputs with the intersection-over-union ratio, an idea I took from the Coursera course on convolutional neural networks~\cite{cnn}. The intersection is the area of the overlap of the two bounding boxes (the one predicted by the model and the real one), while the union is the area covered by the two rectangles together. This ratio is also called IOU (intersection over union).
+\begin{equation}
+IOU = \frac{intersection}{union}
+\end{equation}
+To calculate this ratio I wrote a whole Python module containing a function that, given two bounding boxes, returns the IOU. A whole module was needed, since calculating the ratio turned out to be more complex and harder than one would first think. I also wrote many tests for this module to make sure the ratio was correct. The module still went through many changes later, because when I started using it, many new bugs came up despite the tests.
+
+\section{Training}
+All training in this chapter was done on the Stacom2019 dataset.
+
+\subsection{First training}
+I trained on a graphics card provided by the AUT department, with which one iteration (epoch) of training ran much faster. I trained with the Adam optimizer and a batch size of 10. In the first round I started with 1000 epochs and a learning rate of 0.00001 ($10^{-5}$). During training I regularly saved the state of the model so that I could go back to those points if something went wrong.
+
+\subsection{Leaky ReLU}
+Not many epochs later it became clear that the network always output 0 for some bounding box coordinates. After a little research I found that I had run into the dying ReLU problem~\cite{dyingrelu}, which deactivates some nodes because the slope (derivative) of ReLU is 0 below zero. Because of the zero slope, these nodes learn nothing at all, or only very slowly, during backpropagation. Fortunately, LeakyReLU\footnote{LeakyReLU: \url{https://en.wikipedia.org/wiki/Rectifier_(neural_networks)\#Leaky_ReLU}} offers a solution: it does not map values below zero to 0, but multiplies them by a constant $\alpha$, so the derivative is not zero.
+\begin{equation}
+\mathrm{LeakyReLU}(x) = \begin{cases} x, & \text{if } x > 0\\ \alpha \cdot x, & \text{if } x \le 0, \text{ where } \alpha > 0\end{cases}
+\end{equation}
+
+\subsection{Second training}
+After replacing the ReLUs with LeakyReLUs, training could continue. After another 1000 epochs the network was still not performing well, so I ran another 1000 epochs. Towards the end of this training cycle the network performed very well on the train set, but I realized that since I had assigned the images to the train set randomly and could not tell which images the network had not seen yet, it would be very hard to validate the results. So a day of training went into the bin.
+
+\subsection{Third training}
+I fixed the datasets so that the same images always end up in the same set. Then I could start training the network from scratch. This time I ran 2400 epochs. By the end of the run I reached an accuracy of 95+\% on the train set. Unfortunately, on the dev set I only reached around 70\%. From this we can conclude that my network overfitted the train set. Put more simply, it probably memorized what the hearts look like instead of learning more general features.
+
+\subsection{Fourth training}
+Training the network for a shorter time can be a solution to overfitting, so I restarted the training, but this time I only ran 1000 epochs. The result is shown in Figure~\ref{fig:vggres}. Throughout the thesis I made the plots of training results, and later of the image analysis, with matplotlib\footnote{matplotlib: \url{https://matplotlib.org/stable/index.html}}.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i08}\caption{Result of the last 1000-epoch run}\label{fig:vggres}\end{figure}
+
+\section{Summary}
+All in all, the VGG-16 model performed quite well, but there is still plenty of room for improvement. The 1000-epoch and the 2400-epoch training led to the same conclusion: this network can bring the train set accuracy up to at most 95\%, while on the dev set at most 70\% of its bounding boxes are accurate. So my model has a high variance, i.e.\ it overfits again, and early stopping did not help either. In such cases one can try regularization and analysing the data, but since the VGG paper also reported an error of around 25\%~\cite{vgg} on the test set, I decided to put the VGG model on hold and try another architecture.
+
+\chapter{ResNet-Based Model}
+After drawing the lessons from the first model, it was time to try my luck with a new architecture. I built my second model after ResNet~\cite{resnet}, whose essence is to create a deep network with skip connections. I chose this architecture because it achieved very promising results in various image classification and object localization competitions, outperforming even VGG, so it seemed an excellent choice.
+
+\section{Introduction to ResNet}
+The basic idea of ResNet is that residual neural networks are easier to optimize. Unfortunately there is no formal proof of this claim, but the experiments in the paper~\cite{resnet} show that residual functions can bring a significant improvement in neural networks.
+
+So what are residual neural networks? They are structures that use residual blocks. Residual blocks are those that use skip connections. Skip connections are connections in the network that skip two or more layers. The skipped layers together with the skip connection are called a residual block. Their operation is best explained with Figure~\ref{fig:resblock}: the input ($X$) arrives and passes through layers $F_1$ and $F_2$, which perform calculations on it; then, through a skip connection, the output of the residual block is the sum of the result of the two layers and the $X$ from the start of the block.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.75\textwidth]{i10}\caption{A residual block}\label{fig:resblock}\end{figure}
+
+It is also important to highlight that the ResNet paper~\cite{resnet} offers two solutions for when the output of the skipped layers and the input ($X$) differ in size. I chose the second solution (B), which adds new parameters to the network, because it brings the input ($X$) to the right size with an additional convolution. In ResNet, as we will see later, this convolution halves the width and height of the input. It does so by performing a $1\times1$ convolution on the input ($X$) without padding and with a stride of 2. One drawback of this solution is that it ignores every second pixel of the input ($X$).
+
+\section{The architecture}
+\subsection{Structure of the model}
+I built the architecture after the 34-layer residual model in the paper~\cite{resnet}. The network starts with a convolutional layer with a $7\times7$ filter, zero padding and a stride of 2, followed by residual convolutional blocks. First come three 64-channel residual blocks, followed by four 128-channel residual blocks, where the first convolution has a stride of 2 to halve the width and height. Then come six 256-channel residual blocks, where the very first convolution also operates with a stride of 2 and a padding of 1. These are followed by the last group of residual blocks, which consists of three 512-channel residual blocks.
+
+Before moving on to the fully connected layers, let me say a little about how the residual blocks are built. In these residual convolutional blocks there is a skip connection after every two layers. In the skipped layers, the input goes through a batch normalization layer, followed by a convolution with the corresponding number of channels. The output of the convolution goes through a LeakyReLU activation function. Before computing the activation, if a skip connection also ends here, the value arriving from the skip connection is added to the output of the convolution, and only then is the activation computed. These skip connections perform no calculation if there is no difference in dimensions between the input at the start of the skip connection and the output at its end. If the dimensions differ, however, they perform a size-changing convolution with learnable parameters.
+
+All of these are followed by two fully connected layers, one with 1024 nodes and one with 4 nodes. There is a batch normalization layer before these fully connected layers as well, and the fully connected layers are also followed by a LeakyReLU function. The full structure is shown in Figure~\ref{fig:resnet}. My model differs in that it expects $231\times231\times1$ images as input. The most important difference is that at the end of the network there is a fully connected layer with 4 outputs, which gives the bounding box in the same form as my first model: $[x_1, y_1, x_2, y_2]$.
+
+\begin{figure}[htbp]\centering\includegraphics[height=0.85\textheight]{i12}\caption{The 34-layer ResNet architecture}\label{fig:resnet}\end{figure}
+
+\subsection{Batch normalization}
+The batch normalization layer is part of this model by default, but it was new to me; it is described in this paper~\cite{batchnorm}. This layer sits before every convolutional and fully connected layer. Batch normalization addresses the problem that even small changes to the parameters at the start of the network can greatly change the distribution of the data arriving at the deeper layers, which makes their learning harder, since they also have to react to the changes in the distribution. Batch normalization solves this by normalizing the input before the layer receives it. It does this by subtracting the estimated mean from its input and then dividing by the estimated standard deviation, to which a small value is added to avoid division by zero. Batch normalization layers also have learnable parameters: the normalized value is multiplied by a learnable value, and another learnable value is added. These parameters are needed so that the layer can learn the identity transformation, since it may turn out to be the most optimal one. The identity transformation, applied to any $x$, returns $x$. Based on the experiments in the paper~\cite{batchnorm}, batch normalization helps learning a lot. In my opinion, a great explanation of why it works is the one I heard from Andrew Ng in his Coursera course on improving neural networks~\cite{improving}: imagine the layers as archers who are just learning to hit a target. If the distribution of the input changes, it is as if we moved the target to another place after every shot. It is easy to see that shooting at a moving target is harder than shooting at roughly the same place again and again, and keeping the target in place is exactly what batch normalization does.
+
+\subsection{Implementing the model}
+During the implementation I ran into problems because the dimensions between the layers did not match. I finally fixed this by increasing the input from $224\times224$ to $231\times231$, because this way the height and width always stayed even within the network. To keep the dimensions even, I also had to set a padding of 1 for the convolutions that halve the height and width. The dimensions had to stay even because the convolutional skip connections perform $1\times1$ convolutions with zero padding and a stride of 2, so they halve the input dimensions exactly, while in the first residual block the convolution, with a $3\times3$ filter and zero padding, did not halve them exactly, so matrices of different sizes would have had to be added together.
+
+\section{Data preparation}
+I do the data augmentation the same way as for the first model (rotation, stretching, cropping), with one improvement: I found the RandomSizedBBoxSafeCrop\footnote{RandomSizedBBoxSafeCrop: \url{https://albumentations.ai/docs/api_reference/augmentations/crops/transforms/\#albumentations.augmentations.crops.transforms.RandomSizedBBoxSafeCrop}} augmentation in the albumentations library, which crops the image so that the bounding box is always kept. This let me remove an unnecessary loop that kept cutting random pieces until it found one that contained the bounding box.
+
+\section{Evaluating accuracy}
+Here too I use the intersection over union (IOU) ratio to measure accuracy, just as for the modified VGG architecture.
+
+\section{Training}
+Here too I trained on the Stacom2019 dataset. For this model I use the SGD\footnote{SGD: \url{https://en.wikipedia.org/wiki/Stochastic_gradient_descent}} (stochastic gradient descent) optimizer with a momentum of 0.9. I set the learning rate to 0.00001. This model needed much less memory. Since more data fit on the graphics card, I raised the batch size from 10 to 100. In the first round I ran 1000 epochs. To my surprise, the network learned very quickly and reached the accuracy of my VGG-16-based model in fewer iterations. After only 50 iterations the result on the train set reached 56\%, compared to around 43\% for VGG in the same number of iterations. This was very encouraging, but towards the thousandth epoch it was clear that the network was fluctuating around a certain accuracy. My model reached about 73\% accuracy on the train set and 63\% on the dev set.
+
+The results are not very good, but it is nice to see that the gap between the train and dev performance is not as large as with VGG (25\% for VGG versus 10\% here, although my ResNet model performed considerably worse). After the good start the network seemed to run out of steam, so I started looking for the bug in my program. After a long search and rereading the papers, I noticed that I had made a mistake in my implementation: I had not removed the biases from the layers. They are completely unnecessary, since batch normalization reduces their effect to 0. The biases have no effect because we subtract the estimated mean of the input, and since the same bias is added to every value, the bias is subtracted in every normalization. Although fixing this was important, I knew it would not bring a real improvement in learning. After reviewing more code I noticed that because of batch normalization I could also raise the learning rate, so I increased it from 0.00001 ($10^{-5}$) to 0.0001 ($10^{-4}$). After another review of the code, the model was ready to train for 2000 epochs. The model learned nicely, but after 550 epochs it was clear that it had hit a ceiling again: 81\% on the train set and 67\% on the dev set. I let it run for another half day in the hope of the long-awaited breakthrough, but unfortunately it did not come, so I stopped the training after 1000 epochs. It was clear that although tuning the parameters improved the performance a little, I had to try something else to get a large improvement.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i14}\caption{First training of the ResNet}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i16}\caption{Second training of the (fixed) ResNet}\end{subfigure}
+\caption{Results of the two trainings}\end{figure}
+
+\section{Summary}
+Overall, the training of this architecture started out very promisingly, and although it came very close, it did not reach the accuracy of VGG. Nevertheless, I see huge potential in this model and will clearly continue towards solving the problem with this network. The results of this network made it crystal clear to me that analysing the data cannot be avoided. Exploring the data is a necessary condition for reaching higher accuracies.
+
+\chapter{Data Analysis}
+Training the two models showed that it is definitely worth analysing the data in order to improve the models' performance.
+
+\section{Data cleaning}
+Although this paper~\cite{datacleaning} was written for big data datasets, I think what it describes also applies to my, so to speak, better-managed dataset. Looking through all the patients' recordings, there is no image that stands out much. There are no very distorted hearts, and they are mostly easy to find on the recordings. On the Miccai2017 data I noticed that there are heart slices that probably no longer contain the heart. I think these images were taken to make sure every slice of the heart is on the recordings. I decided it would be best to remove them, since not even a human could mark the heart on them. Since I had been working on the Stacom2019 data so far, this would not improve the performance, but it is important that these images are not included when I start training on the Miccai2017 dataset as well. After further investigation I noticed that the prepared Stacom2019 dataset contains images with pixel values above 255; until then I had assumed there were no colour values above that. This was a false assumption. I first fixed it by setting values above 255 to 255, but this was not the final solution, since it made many images unrecognizably distorted. Instead, I solved the problem by dividing every image by its largest pixel value, so every pixel value fell between 0 and 1.
+
+\section{Analysing the bounding boxes}
+To improve accuracy, it is important to look at the distributions of the different values in the datasets. I started by examining the distribution of the bounding boxes.
+
+\subsection{Bounding box formats}
+During training I expected the bounding boxes in pascal\_voc format. This format was used in the Pascal VOC\footnote{Pascal: \url{http://host.robots.ox.ac.uk/pascal/VOC/}} dataset. In this format the bounding box is given as a 4-dimensional vector $[x_1, y_1, x_2, y_2]$, where the first two elements are the coordinates of the top-left corner and the last two are the coordinates of the bottom-right point. The second format whose distribution I examine is the COCO format, used in the COCO\footnote{COCO: \url{https://cocodataset.org}} dataset. Here too a 4-dimensional vector gives the bounding box: $[x_1, y_1, width, height]$. The first two elements are again the coordinates of the top-left corner, while the last two are the width and height of the rectangle. The last format I examine is the YOLO format, which object detection networks based on the YOLO architecture use to describe bounding boxes, as I saw in Andrew Ng's Coursera course~\cite{cnn}. Here too a 4-dimensional vector $[x, y, width, height]$ gives the bounding box. The difference from COCO is that the first two values are not the coordinates of the top-left corner but those of the centre of the rectangle.
+
+\subsection{Distribution on the Stacom2019 dataset}
+\subsubsection{COCO}
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i18}\caption{Distribution of the top-left points}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i20}\caption{Distribution of the widths}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i22}\caption{Distribution of the heights}\end{subfigure}
+\caption{Distribution of the COCO bounding box values without augmentation}\label{fig:coco1}\end{figure}
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i24}\caption{Distribution of the top-left points}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i26}\caption{Distribution of the widths}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i28}\caption{Distribution of the heights}\end{subfigure}
+\caption{Distribution of the COCO bounding box values with augmentation}\label{fig:coco2}\end{figure}
+In Figure~\ref{fig:coco1} we can see that the top-left points are packed into a small cluster. We can also notice that most heights are between 50 and 100, while the widths are between 50 and 125. Such data is easy to overfit, since to perform well it is enough to put a point in the top-left cluster and output a height and width within the given intervals. To make my network's job less easy, I use augmentation, whose effect is shown in Figure~\ref{fig:coco2}. As we can see, augmentation nicely spreads out the top-left points, and the widths and heights also cover larger intervals.
+
+\subsubsection{Pascal}
+In my trainings the networks learned on Pascal bounding boxes. These networks accumulated a huge variance ($>20\%$). Figure~\ref{fig:pascal} shows that the bounding box values are strongly correlated, since the bottom-right point will obviously always be below the top-left one. I think such a dependency in the data is unfortunate, so it is definitely worth training on a bounding box representation where these values are independent of each other.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i30}\caption{Without augmentation}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i32}\caption{With augmentation}\end{subfigure}
+\caption{Distribution of the Pascal bounding box values. Blue points mark the top-left points of the bounding boxes, orange points the bottom-right points.}\label{fig:pascal}\end{figure}
+
+\subsubsection{YOLO}
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i34}\caption{Distribution of the centre points}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i36}\caption{Distribution of the widths}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i38}\caption{Distribution of the heights}\end{subfigure}
+\caption{Distribution of the YOLO bounding box values without augmentation}\end{figure}
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i40}\caption{Distribution of the centre points}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i42}\caption{Distribution of the widths}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i44}\caption{Distribution of the heights}\end{subfigure}
+\caption{Distribution of the YOLO bounding box values with augmentation}\end{figure}
+Not much new can be seen in the YOLO representation: the distributions of the heights and widths are the same as in COCO, both with and without augmentation. (This is not surprising, since the last two values are the same in the COCO and YOLO representations.) The difference is in the position of the points: since this format gives the coordinates of the centre of the rectangle, the points are naturally in the middle. Here too it can be seen that without augmentation the centre points are much less spread out than with augmentation.
+
+\subsection{The Miccai2017 dataset}
+In this dataset the distribution of the bounding box values was similar to that of the Stacom2019 dataset, but there were some differences. Fortunately, after augmentation the distribution of the bounding boxes became very similar to that of the Stacom2019 dataset, as shown by the distribution of the YOLO bounding box values in Figure~\ref{fig:miccaiyolo}.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i46}\caption{Distribution of the centre points}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i48}\caption{Distribution of the widths}\end{subfigure}\hfill
+\begin{subfigure}{0.32\textwidth}\includegraphics[width=\textwidth]{i50}\caption{Distribution of the heights}\end{subfigure}
+\caption{Distribution of the YOLO bounding box values with augmentation (Miccai2017)}\label{fig:miccaiyolo}\end{figure}
+
+\subsection{Summary}
+In the Pascal representation used so far, the bounding box values are strongly correlated, so I definitely have to check how the networks perform with a more independent bounding box representation. In the YOLO representation I especially liked that the points spread out in the middle, as if we were picking points roughly uniformly on an ellipse. It is also not surprising that there are areas without any points: this is because I configured the augmentation so that 70\% of the bounding box must remain, so that the network has a chance to find the heart.
+
+\section{Analysing the images}
+At first I only skimmed the images, so it was time to analyse them more deeply.
+
+\subsection{Distribution of the pixel values}
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i52}\caption{Stacom2019}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i54}\caption{Miccai2017}\end{subfigure}
+\caption{Distribution of the mean pixel values of the images in the two datasets}\label{fig:pix1}\end{figure}
+Figure~\ref{fig:pix1} shows that the images take low pixel values on average, which means the images are very dark. This could cause problems later if the network received brighter MRI images in the future, which is entirely possible, for example if a hospital's new MRI machine produces brighter recordings. Fortunately, there is a method for making pixel values more uniform, called histogram equalization\footnote{Histogram equalization: \url{https://en.wikipedia.org/wiki/Histogram_equalization}}. Even more fortunately, the albumentations library that I used for augmentation supports it out of the box, so I did not have to bother implementing it. Figure~\ref{fig:pix2} shows the result of this method: the mean pixel value of the images is predominantly 0.5, the middle of the possible range.
+
+\begin{figure}[htbp]\centering
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i56}\caption{Stacom2019}\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}\includegraphics[width=\textwidth]{i58}\caption{Miccai2017}\end{subfigure}
+\caption{Distribution of the mean pixel values of the images in the two datasets with histogram equalization}\label{fig:pix2}\end{figure}
+
+\subsection{Checking the equalized images}
+After equalization I retrained the ResNet for a short time to see the effect of what I had done so far. To my great surprise, the gap between the train and dev accuracy became gigantic: more than 40\%. At first I did not understand what was wrong, since the gap should have decreased, but then I looked at the equalized images again. It became clear that the dev and test sets contained many difficult images, while the train set contained hardly any. Roughly, 10\% of the images in the train set were difficult, compared to 50\% in the dev and test sets. That explained the large variance. So I re-split the datasets so that about 25\% of the train set consisted of difficult images, compared to only 10\% of the dev and test sets.
+
+\section{Summary}
+It was worth taking a closer look at the data, since it turned out that some of the data are not independent of each other. I also saw that the distributions of some values cannot be considered uniform or normal, but fortunately the various methods quickly fixed this. Now that the data analysis is done, armed with improved data, I am confident that my networks will achieve better results after further training.
+
+\chapter{Further Models}
+The data should no longer be an obstacle to reaching higher accuracies. In this chapter I slightly modify the models so far and retrain them.
+
+\section{ResNet}
+First I retrained the ResNet, but it did not perform well. Later I noticed that I had broken the evaluation, since I had not put the model into eval mode before evaluating. Since I noticed this only late, I started retraining the VGG instead. After the VGG had been trained and this bug was fixed, it was time to train the ResNet again. The training parameters did not change at all compared to the previous ResNet training (optimizer: SGD with a momentum of 0.9, batch size: 100), except that I reduced the learning rate by a factor of 0.1 every 400 epochs. The learning rate started at 0.001, and the plan was to run 1999 epochs. I say this was the plan because the power went out by accident during the run, so training stopped after 1450 epochs. Fortunately, I had been saving the model's state continuously. The training finally reached 90\% accuracy on the train set and 84\% and 86.41\% on the dev and test sets respectively. This was a huge jump compared to the previous results.
+
+\section{VGG}
+After the initial ResNet failure, I desperately started training my VGG model, hoping for an improvement, since it could not be that my networks performed worse after cleaning the data. I trained the network with a learning rate of $10^{-5}$ for 1000 epochs, with a batch size of 10, and this time with the SGD optimizer with a momentum of 0.9. I did not change the learning rate during training. After training I barely managed to match the original VGG results.
+
+\section{Modified VGG}
+Since I had only just matched VGG's previous performance, it was time to change something in the architecture. I modified the VGG by putting a batch normalization layer before every convolutional layer, as I had seen in ResNet. Before the fully connected layers I put Dropout~\cite{dropout} layers. During training, this layer removes the connections between nodes with a probability $p$. Of course, this does not mean actually removing them; it is implemented by the layer zeroing some of its incoming values. I will talk about Dropout a little later in this chapter.
+
+I trained the network for 2000 epochs with a batch size of 10, the SGD optimizer with a momentum of 0.9, a learning rate of $10^{-5}$ and a dropout rate of 0.5, which means each dropout layer drops a value of its input with a 50\% probability. In this training I did not change the learning rate. Then I ran another 2000 epochs, reducing the learning rate by a factor of $10^{-1}$ every 1000 epochs. By the end of the trainings I reached 89\% accuracy on the train set and 79\% on the dev set. The results achieved during training can be read from Figure~\ref{fig:modvgg}. The large variance was suspicious, but I dealt with the underfitting instead. We can speak of underfitting because the network was not able to overfit the train set and achieved a relatively weak 89\% on it. One solution to underfitting is to enlarge the network.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i60}\caption{Training result of the modified VGG}\label{fig:modvgg}\end{figure}
+
+\section{Extended VGG}
+To address underfitting, I extended my network with new layers. I found it sufficient to give each convolutional block one more convolution so as not to overcomplicate the network. This brought the number of convolutions up to 18. As soon as I had finished extending the network, I started training it. This time, since the previous network had learned well with a learning rate of $10^{-5}$, I used that, reducing it by a factor of $10^{-1}$ every thousand epochs. Here too training used a batch size of 10 and the SGD optimizer with a momentum of 0.9. By the end of the first training iteration the network achieved 88\% accuracy on the train set and 82\% on the dev set. Encouraged by these results, I started a 3000-epoch training with a learning rate of $10^{-8}$, with all other parameters the same as before. I chose a smaller learning rate because I believed my network was jumping around the minimum and could not approach it because gradient descent took steps that were too large. In this training I reduced the learning rate by a factor of 0.1 every 400 epochs. I stopped this training after 1500 epochs, since it was clear that the network was not learning anything and something was wrong with the accuracies again. While debugging this, I noticed that I was not putting the model into eval mode during evaluation. After fixing this, the networks showed better results. With the fixed code I started a 2000-epoch training, this time again with a learning rate of $10^{-5}$ (all other parameters unchanged), reducing the learning rate every 1000 epochs by the same amount as in the previous trainings. When the training finished, the network produced very nice results; it was clear that fixing the bug had improved performance. Nearly 95\% accuracy on the train set and 87\% on the dev set. This was a huge improvement over the earlier results. It was time to put the network to the test on the test set, where it reached 85\% accuracy.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i62}\caption{Results of the first and third training iterations of the extended VGG}\end{figure}
+
+\section{Dropout}
+The VGG with Dropout performed very well. But what is Dropout~\cite{dropout}? Dropout tries to solve the problem that there can be strong co-dependence between layers. This means that the individual layers of a network do not try to be useful on their own, but rely on the, so to speak, ``cleverness'' of the layer before them. To solve this problem, Dropout~\cite{dropout} proposes a simple but brilliant solution: drop nodes from the layers with a given probability $p$. This means that in each training iteration, nodes in the layers are dropped with probability $p$, and in that round training only happens on the ``surviving'' nodes. Dropout is worth applying to the hidden layers, which is logical, since it would be unfortunate to drop parts of the input or output. Dropout solves the problem outlined above because during training each node has to be useful on its own if it wants to perform well, since it cannot necessarily rely on the nodes before it, which may be knocked out in any iteration.
+
+\section{Freeze learning}
+The results were good, but not good enough. During a consultation my supervisor advised that with results like these it is worth trying to freeze the width and height of the bounding box, i.e.\ not letting the nodes that compute them change their parameters. The network can only learn the parameters of the nodes giving the coordinates of the centre point. Hence the name of this kind of learning: freeze learning. I implemented this by setting to zero, during backpropagation, the derivatives of the parameters of the nodes belonging to the width and height in the last layer, so they did not change.
+
+\subsection{Freeze learning on the extended VGG model}
+First I started a training on the extended VGG model: 1400 epochs with a batch size of 10 and the SGD optimizer (momentum 0.9), with the learning rate reduced by a factor of 0.1 every 200 epochs. Unfortunately, the results did not improve at all.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i64}\caption{Freeze learning on the extended VGG, first iteration}\end{figure}
+
+\section{Fixing freeze learning}
+Since the results did not improve, it was time to think about where I had gone wrong in implementing freeze learning. After a little thinking, the gap in my logic came to light. The problem was that I had not taken into account how PyTorch's autograd mechanism works. When I set the gradients of the two relevant nodes in the last layer to zero, the previous layers had already used them, which may be why freeze learning did not improve anything. But one learns from mistakes and failures, and it was my turn to learn. After looking more closely at how autograd works, it seemed more logical to set the \texttt{requires\_grad} flag of the last two nodes to false, because then their gradient is not computed at all, and the earlier layers have no chance to use it.
+
+\subsection{Fixed freeze learning on the ResNet model}
+I applied the fixed freeze learning to the ResNet model instead of the VGG. I did this because the ResNet still just fit on my graphics card at home, the VGG no longer did, and all the department's graphics cards happened to be busy. I ran a 2000-epoch training with a learning rate of 0.001, reduced by a factor of 0.1 every 200 epochs, a batch size of 100 and the SGD optimizer with a momentum of 0.9. By the end of the training the accuracy on the test set had decreased, but the performance increased on the other sets: 92.1\% on the train set, 87.7\% on the dev set and 85.57\% on the test set.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i66}\caption{ResNet with fixed freeze learning}\end{figure}
+
+\subsection{Training the ResNet with the centre point frozen}
+After the first freeze learning of the ResNet, I checked how the performance develops if I freeze the coordinates of the centre point. I started a 2000-epoch training with the familiar learning rate of 0.001, a batch size of 100 and the SGD optimizer with a momentum of 0.9. I again reduced the learning rate by a factor of 0.1, but this time every 400 epochs. The results are shown in Figure~\ref{fig:resfirst}. I reached 93.57\% accuracy on the train set and 85.49\% on the dev set. It also broke the record on the test set with 88.72\%. This is an excellent result.
+
+\section{Later discovered bugs in freeze learning}
+The results were good, but only during a much later code review did I realize that I had not frozen the layers I thought I had, but different ones. When I thought I was freezing the width and height, I had in fact frozen the last layer, and when I believed I was freezing the centre point coordinates, I was actually preventing the very first layer from learning. I only discovered this bug while implementing transfer learning, but regardless, the point is that performance improved. It also turned out that I had done the freezing correctly the first time, when I set the gradient to zero, so I reverted the code to its original state. Despite the bugs, performance improved, so we can call them lucky accidents.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i68}\caption{Result of freeze learning on the first layer of the ResNet}\label{fig:resfirst}\end{figure}
+
+\section{Accuracy on the Miccai2017 dataset}
+After all this training, it was finally time for these complex networks to try themselves on the other dataset as well. I saved the states in which they achieved their best results, and they were ready for me to evaluate their performance. The extended VGG reached 71\% accuracy on the Miccai2017 dataset, while the ResNet reached 74\%. This shows that there is a large variance between the performance on the two datasets. It also shows that although VGG was stronger on the Stacom2019 train and dev sets, ResNet clearly surpassed its accuracy on the Stacom2019 test set and on the Miccai2017 images.
+
+\section{Summary}
+In light of these results, the networks are struggling with underfitting, and it would be worth enlarging them further. At the same time the variance is also high, about 7\% for VGG and 5\% for ResNet, which could be addressed by cleaning the data further. A good next step in cleaning the data would be to draw the bounding boxes of the hearts more precisely, because as I saw more and more cardiac MRI recordings and became more experienced, it inevitably became apparent that my bounding rectangles were imprecise.
+
+\chapter{Transfer Learning}
+\section{Introduction}
+The models performed splendidly on the Stacom2019 dataset, but when the time came to show what they could do on the Miccai2017 dataset, they fell well short of my expectations. But that is fine: the AIs just need a little ``further training''. By further training I mean that, holding the neural network's hand, we have to show it where the hearts are on the new data. And there is nothing wrong with that: if we think about it, a human would also perform worse on a different kind of MRI data and might also need to attend further training. So the idea of further training an AI is not far-fetched. At this point, however, the reader may rightly ask what the point of retraining is if a specialist is needed anyway, who also has to learn to interpret the new MRI data. I think we find the answer if we look at the bigger picture. A doctor may have to learn to interpret the new MRI data, but as we will see, the network's performance on the new dataset can be improved significantly by preparing relatively little new data, so our specialist does not have to work themselves to death, and the new network can be used not just by one doctor and one hospital, but hopefully by all of them. If the other doctors and hospitals use this retrained network, we save the specialists in the other hospitals from having to attend further training, and the inconvenience of having trained one specialist pales in comparison.
+
+This kind of further training of AIs, when the same task has to be solved on different data, is also called transfer learning. We also call it transfer learning when we prepare an AI for a task by first training it on a very similar problem. This route is worth choosing when we do not have much data to train with. In my case, if I did not have enough data, I could train the network to draw the bounding box of an arbitrary object on a large public image dataset, and once the network had cleared this hurdle, I would train it again with my handful of cardiac MRI data while freezing some layers, i.e.\ not letting them learn. In such trainings it is usually better to retrain the last layers, since they recognize the more complex features, but retraining only the middle or first layers can also bring improvements. As is usual with AI, it is worth experimenting to see what works; there is no solution that fits everything. There is no silver bullet.
+
+\section{Implementation}
+How should this problem be tackled? The simplest way would be to take the prepared Miccai2017 dataset, make a train and a test set from it, add it to the Stacom2019 train set, train for a while, validate on both datasets and be done. That would be all well and good, but we are not here to retrain the network with lots of data; we are here precisely to achieve this with as little data and as little training as possible. Little data and little training matter because, if we sell an AI working on MRI images to a hospital, the expectation would be that it keeps working when a new machine is purchased, or needs as little retraining as possible, or, if it has to be retrained, can be put back into service quickly. It would be an unrealistic expectation that, when a new machine is purchased, thousands of labelled recordings have to be made for the AI to work again. A more realistic expectation is that only a handful of recordings have to be labelled. Ideally the network would work perfectly on the new data, but unfortunately this is not a perfect world, and neither is my AI, so transfer learning it is.
+
+So if I do not want to solve it that way, what other options do I have? I found a very useful survey paper on this topic~\cite{survey}, which referred to other papers~\cite{diverse,qbc} that gave me excellent insight into how active learning should be done. Active learning methods are designed primarily so that as little data as possible is needed for retraining, by having an expert label only the presumably most useful data. There are several methods for finding this data; I would highlight one that I really liked, Query by Committee~\cite{qbc}, which in one of its variants decided which data would be most useful to label by training several networks with different hyperparameters, and choosing as the most uncertain data, whose learning could help increase performance faster, the one where the predictions differed the most. Since I had drawn the bounding box on all the images of the second dataset, there was no need for such tricks. Instead, drawing on ideas from active learning, I calculated the loss for all the Miccai2017 data and sorted them in descending order of loss.
+
+\section{First training on data sorted by loss}
+\subsection{Data preparation}
+From the set sorted by loss I selected the first ten, on which the network performed worst, and added these recordings to the Stacom2019 train set; this combined set became the train dataset. I put the remaining Stacom2019 and Miccai2017 recordings into the test set. This time I did not create a dev set.
+
+\subsection{Training}
+The data was ready, so I started a training on the ResNet model. Before starting the training, I loaded the parameters with which the ResNet had reached 88.72\% accuracy on the test set. I also froze the training of the layers before the 512-channel convolutions. I did this so that only the deeper layers had to be retrained, since that is where networks usually learn to recognize more complex features. I ran this training for 2000 epochs. I set the learning rate to 0.001 and reduced it by a factor of 0.1 every 400 epochs. I set the batch size to 810 and used the familiar SGD optimizer with a momentum of 0.9. At the start of the run it reached 77\% on the mixed test set, and during training it managed to push this up to 78\%.
+
+\section{Second training on data sorted by loss}
+\subsection{Data preparation}
+The results of the first training were not very promising, so I decided it was time to increase the amount of Miccai2017 data used. Instead of ten, the 25 hardest recordings went into the dataset. The remaining files went into the test set.
+
+\subsection{Training}
+The batch size was set to 825, but with otherwise the same hyperparameters as the previous training, and loading the same initial parameters, I trained the network for 2000 epochs. By the end of the training the network reached 80\% accuracy on the test set, which, although an improvement, inevitably raised the suspicion that it achieved a better result only because there were fewer difficult images in the test set. After all, I had put exactly the difficult images into the train set.
+
+\section{Third training on data sorted by loss}
+I tried to dispel my suspicion that the network performed well only because there were fewer and fewer difficult images in the test set by starting a third training.
+
+\subsection{Data preparation}
+In the third training I selected 40 images from the hardest Miccai2017 data to see whether this improves the network's performance.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i70}\caption{Result of the third ResNet training with 40 images from the Miccai2017 dataset}\label{fig:third}\end{figure}
+
+\subsection{Training}
+The hyperparameters and the loaded initial parameters were the same as in the previous training. The batch size was set to 840. Here too I started a 2000-epoch training, but stopped it after 750 epochs, since it was clear that the network could not get past a certain accuracy, and by then the previous trainings had also reached their maximum performance. This accuracy was again 80\% on the test set, even slightly lower than in the previous training. This result shows that the network's performance does not improve only because we test on easier data: here there were fewer difficult images in the test set, and it still performed worse. The result of the training is shown in Figure~\ref{fig:third}.
+
+\section{Iterative transfer learning}
+After three trainings I realized that finding the minimum amount of data with which my network would perform well would take a long time. So I started thinking about how best to tackle this. After a little thinking, and with the help of this paper~\cite{diverse}, I concluded that it would be good to make the learning process iterative.
+
+\subsection{Implementation}
+I implemented iterative learning so that the network first receives the twenty hardest images and trains on them. If the stopping conditions are not met, it evaluates again which images are the hardest, adds another twenty to the train set, and of course removes them from the test set. I defined the stopping conditions so that it runs until it reaches a given accuracy or has completed ten iterations. I set the accuracy threshold to 85\%, because reaching this accuracy would already be a great result: I believe that if two doctors independently drew the bounding boxes on the MRI recordings, we would see a similar degree of difference.
+
+\subsection{Training}
+The loaded initial parameters were the same as in the previous training. In each iteration I trained the network for 600 epochs. I set the learning rate to 0.001 at the start of each iteration and reduced it by a factor of 0.1 every 200 epochs. Here too I froze the layers before the 512-channel convolutions, used a batch size of 820 and the SGD optimizer with a momentum of 0.9.
+
+The network did not reach 85\% accuracy during training, so it ran for 10 iterations, but it achieved 82.97\% on the mixed test set using 200 images, which is a very nice result. With only 80 Miccai2017 recordings it already reached 82.16\%. This is the least data with which it achieved good results; with less, it only got up to 80\% at most. 80 recordings is not bad, but not the best result either: if this had to be used in a hospital, assuming 16 images per patient recording, the MRI recordings of 5 patients would have to be made and the bounding rectangles drawn on them. It would be much better if it could do this with at most one, or even zero, recordings.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i72}\caption{Result of iterative transfer learning of the ResNet on source and target domain data}\end{figure}
+
+\subsection{Using only target domain recordings during iterative transfer learning}
+\subsubsection{Data preparation}
+So far the train and test sets contained a mix of Stacom2019 and Miccai2017 data. Traditionally, in transfer learning the network is retrained only on the new data while freezing layers. I mixed the two datasets because I did not want the network to accidentally forget the knowledge it had acquired on the source domain. Whether this knowledge was lost can only be found out by using only the target domain (Miccai2017) recordings and checking how the network performs on the common test set.
+
+\subsubsection{Training}
+I did the training the same way as before. The only difference was that here I sampled the train and test accuracy every 600 epochs. Here too the 85\% accuracy threshold was not reached, so this training also ran for 10 iterations. The best result here was 81.65\% on the mixed test set. It achieved this using 180 Miccai2017 images, considerably more than the previous training. With less data the performance hovered around 78\%; with 100 images it reached 78.95\%, which is more than acceptable. More data is needed here, and unfortunately it is the more realistic situation for hospitals that they only have target domain data, since the network's original training dataset will most likely not be available to them. So my ResNet network needs at least 180 target domain images, which means, assuming 16 images per patient recording, that the bounding box would have to be drawn on the MRI recordings of at least 12 patients, which is a lot.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i74}\caption{Result of iterative transfer learning of the ResNet on target domain data only}\end{figure}
+
+\section{Evaluating iterative transfer learning on the source and target domains}
+My ResNet model performed quite well on the combined datasets, but it was time to check how the network performs on the target and source domains separately.
+
+\begin{table}[htbp]\centering
+\begin{tabular}{llcccc}
+\toprule
+\multicolumn{2}{l}{Dataset $\backslash$ Model} & source\&target(80) & source\&target(200*) & target(80) & target(180*)\\
+\midrule
+Stacom2019 & train & 94.1\% & 93.93\% & 88.21\% & 87.57\%\\
+ & dev & 85.98\% & 86.28\% & 85.27\% & 84.73\%\\
+ & test & 87.54\% & 87.41\% & 85.73\% & 82.81\%\\
+\multicolumn{2}{l}{Miccai2017 (full)} & 80.27\% & 79.09\% & 77.39\% & 81.15\%\\
+\bottomrule
+\end{tabular}
+\caption{Performance of the models on the individual datasets. The model name shows which datasets' data went into the train set (source = Stacom2019, target = Miccai2017). The number in brackets after the model name gives how many target domain images were used for the result. The asterisk (*) indicates that the network achieved its best result on the mixed test set with the given amount of data.}\label{tab:itl}\end{table}
+
+The results can be read from Table~\ref{tab:itl}. These numbers do not surprise me at all, since they turned out exactly as I expected. I expected that if I train the network on source and target domain data at the same time, the performance on the source domain would not deteriorate significantly, and the performance on the target domain would improve. This is exactly what the table shows: on the source domain test set the performance dropped by 1\%, and the target domain performance improved from 74\% to around 80\%. This is a significant improvement. Training only on target domain data brought a small surprise: I expected its accuracy on the target domain to be higher than that of the network trained on the mixed train set, but instead it reached 81.15\%, surpassing it by barely 0.9\%. In exchange, not to my great surprise, it deteriorated significantly on the source domain: on the source domain test set the accuracy fell from 88.72\% to 82.81\%. This shows that training on the mixed dataset raised the performance on the target domain while keeping the accuracy on the source domain. Training only on target domain data, on the other hand, rather brought the performance on the two datasets to a common denominator. I think training only on the target domain led to this because I selected only the difficult images from the target domain, which were mostly very different from the hearts seen in the source domain, for example showing a different, smaller slice of the heart. It would be interesting to label a third dataset and check how the individual networks perform on it without any retraining; that would show even better which network generalized better. The present data shows that the model trained on the mixed dataset generalized better, since it had more opportunity to do so, having seen both datasets. Moreover, it needed less data to generalize better.
+
+\section{Query by Committee}
+\subsection{Introduction}
+The essence of this transfer learning technique, as described in this paper~\cite{qbc}, is to form a committee that is shown the unlabelled data, and the new data with the greatest information value is the one on whose labelling the committee members disagree the most. In binary classification this would be the data that half of the committee assigns to one label and the other half to the other. In my case it makes sense to measure the disagreement as the sum of the absolute differences between the values of the bounding boxes given by the committee. No need to overcomplicate it.
+
+\subsection{Setting up the committee}
+The question arises how best to form such a committee. The original paper~\cite{qbc} and this article~\cite{gildenblat} both present the idea of forming the committee from AI models trained in different ways on the same dataset. Training in different ways means retraining the network with differently initialized parameters or with different hyperparameters. The first member of my committee was my ResNet model that reached 88.72\%; let us call it ResNet1. I needed another committee member, so I started training a second ResNet model.
+
+\subsection{Training a new ResNet model}
+For training the new ResNet model, which I will call ResNet2 from now on, I chose different hyperparameters, and of course the initial parameters were also different, since PyTorch sets them with random initialization. I set the initial learning rate from 0.001 to 0.0005 and reduced it by a factor of 0.1 every 500 epochs. I set the batch size to 400. An important change was reducing the optimizer's momentum from 0.9 to 0.7. I trained this model for 1500 epochs on the Stacom2019 dataset. By the end of the training the best results of the model were: 91.68\% accuracy on the train set, and 80.46\% and 75.52\% on the dev and test sets respectively. The new model clearly falls short of ResNet1, the first committee member, but I think it will still be useful, since we are examining the disagreement on the data anyway, and 75\% performance can already be considered acceptable. Besides, the point of forming a committee is not to select as many nearly perfect models as possible; networks with acceptable performance will do.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i76}\caption{Training result of ResNet2}\end{figure}
+
+\subsection{Transfer learning}
+The next question is how best to implement transfer learning. I see two ways. One is to apply iterative transfer learning here too: train the committee members on the selected $X$ most informative data, then find the most informative images again, and so on. The other is to select the $X$ most informative images and train only the better-performing model. The drawback of the second way is that it only does one iteration, so I chose the iterative way.
+
+\subsection{Iterative transfer learning on target domain data only, without freezing}
+\subsubsection{Data preparation}
+As described, data preparation was similar to the previous iterative transfer learning. Here I had both models draw the bounding box, then took the absolute value of the differences between the elements defining the bounding rectangles. This gave four numbers, and the sum of these four numbers was the measure of disagreement between the two bounding boxes. I sorted the files by disagreement, and the 20 with the greatest disagreement went into the train set.
+
+\subsubsection{Training}
+I did the training the same way as in the previous iterative transfer learning. Before training I loaded the parameters reaching 88.72\% accuracy into the ResNet1 model, and the parameters reaching 75.52\% into the ResNet2 model. The batch size was set to 20 this time, because I did this training on my own computer, which has much less memory. I used the SGD optimizer with a momentum of 0.9 for both models. One iteration lasted 600 epochs. The learning rate started at 0.001 at the beginning of each iteration and was reduced by a factor of 0.1 every 200 epochs. This time I did not freeze the layers before the 512-channel convolutions; I let the network change any of its parameters. First I trained the first committee member, then the second. At the end of each iteration, using the resulting models, I re-sorted the remaining Miccai2017 files by disagreement, added the 20 recordings with the greatest disagreement, and continued training the models. These iterations repeat until the two models reach an average accuracy of 85\%, or until 10 iterations have run. Since the networks could change any of their parameters, the performance fluctuated more. The 85\% accuracy threshold was not reached, so the training ran for 10 iterations. The results were very nice. Using 180 images, it produced the best result so far on the common test set: the first committee member (ResNet1) reached 83.40\% accuracy. With less data, however, it achieved worse results than the previous iterative training with the same amount of data. The best result of the second model was 75.48\% accuracy on the test set.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.75\textwidth]{i78}\caption{Results of the two committee members on the test set when training on the target domain only}\end{figure}
+
+\subsection{Iterative transfer learning on source and target domain data, with layer freezing}
+\subsubsection{Data preparation}
+I prepared the data the same way as in the previous training. The difference is that here the training images of the source domain were also included in the train set.
+
+\subsubsection{Training}
+The loaded parameters and hyperparameters were exactly the same as in the previous training, except that in this training I froze the layers before the 512-channel convolutions. This training ran until the two models reached an average performance of 85\%, or had completed six iterations. Here too the accuracy threshold was not reached, so the training ran for six iterations. The best result of ResNet1 was 82.24\%, and that of ResNet2 76.56\% on the common test set. These results were achieved using 120 recordings.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i80}\caption{Results of the two committee members on the test set when training on the source and target domains}\end{figure}
+
+\subsection{Evaluating Query by Committee on the source and target domains}
+\begin{table}[htbp]\centering
+\begin{tabular}{llcc}
+\toprule
+\multicolumn{2}{l}{Dataset $\backslash$ Model} & source\&target(120*) & target(180*)\\
+\midrule
+Stacom2019 & train & 92.71\% & 84.65\%\\
+ & dev & 85.42\% & 83.79\%\\
+ & test & 86.02\% & 80.57\%\\
+\multicolumn{2}{l}{Miccai2017 (full)} & 81.64\% & 84.9\%\\
+\bottomrule
+\end{tabular}
+\caption{Performance of the models on the individual datasets. The model name shows which datasets' data went into the train set (source = Stacom2019, target = Miccai2017). The number in brackets after the model name gives how many target domain images were used for the result. The asterisk (*) indicates that the network achieved its best result on the mixed test set with the given amount of data.}\label{tab:qbc}\end{table}
+
+Based on Table~\ref{tab:qbc}, training on source and target domain data resulted in about 1\% better performance on the target domain compared to iterative transfer learning, but brought roughly the same amount of deterioration on the source domain. Training only on the target domain achieved a beautiful result: 84.9\% accuracy on the target domain data, although the performance on the source domain dropped significantly, which can be attributed to not using layer freezing in this training. It is important to highlight that the 84.9\% result required only 120 images, fewer than the previous training needed. This shows that Query by Committee suggests images to learn from more efficiently for improving performance on the target domain.
+
+\section{Kullback--Leibler divergence}
+I wrote the following section based on the Wikipedia article on the Kullback--Leibler divergence.\footnote{\url{https://en.wikipedia.org/wiki/Kullback\%E2\%80\%93Leibler_divergence}}
+
+\subsection{Introduction}
+On my supervisor's advice I looked into the Kullback--Leibler divergence. It is excellent for measuring the difference between probability distributions, and it can perfectly well be used to measure the difference between the distributions of images.
+
+\subsection{Calculating the Kullback--Leibler divergence}
+Calculating the Kullback--Leibler divergence requires probability distributions, so I turned the images into probability distributions by calculating the probability of each pixel value from 0 to 255. If $P$ and $Q$ are discrete probability distributions, the Kullback--Leibler divergence is calculated as:
+\begin{equation}
+D_{KL}(P \,\|\, Q) = \sum_{x\in\mathcal{X}} P(x)\log\left(\frac{P(x)}{Q(x)}\right)
+\end{equation}
+I added a small value to $Q(x)$ to make sure to avoid division by zero. With the probability distributions in place, I was able to calculate the divergence between two images.
+
+\subsection{Data preparation}
+I prepared the data by taking all Miccai2017 images and calculating their divergence from all Stacom2019 images. Then I took the sum of the divergences for each Miccai2017 recording and sorted them by divergence. Because of the length of the divergence calculation (after optimization it ran for about 10 hours), I decided not to make the learning process iterative this time, and since training on source and target domain data had been enough for nice results, I selected the hundred Miccai2017 MRI recordings with the largest divergence into the mixed train set.
+
+\subsection{Training}
+I trained with the SGD optimizer with a momentum of 0.9 and a batch size of 450. Here too I loaded the ResNet parameters that had reached 88.72\% accuracy. I set the learning rate to 0.001 and reduced it by a factor of 0.1 every 1000 epochs. I ran this training for 3000 epochs. Its best performance on the common test set was 79.68\%. It reached 95.29\% accuracy on the Stacom2019 train set, and 86.68\% and 85.22\% on its dev and test sets respectively. On the Miccai2017 dataset it reached 80.69\%, which is a very nice result.
+
+\begin{figure}[htbp]\centering\includegraphics[width=0.6\textwidth]{i82}\caption{Result of training on the 100 Miccai2017 images with the largest Kullback--Leibler divergence}\end{figure}
+
+\section{Summary}
+The transfer learning techniques performed very well and improved the performance on the target domain (Miccai2017) a lot. In general, however, when I used only target domain data for training, the accuracy on the source domain dropped significantly. I also saw that training on a mix of source and target domain data also led to some deterioration on the source domain data. From the training results it can be concluded that Query by Committee and the image selection based on Kullback--Leibler divergence achieved better results than the loss-based one. To decide whether Query by Committee or the Kullback--Leibler divergence suggests better images for training, it would be worth making the Kullback--Leibler-based learning iterative as well, and checking what results it achieves using only target domain images.
+
+\chapter{Summary}
+During my thesis I had the opportunity to get to know various neural networks and techniques for improving their performance in depth. In this chapter I summarize what I achieved and where the work can go next.
+
+\section{Getting to know neural networks}
+While working on my thesis I completed a number of AI courses, which helped me understand much better how neural networks work and how to build them. In these courses I got to know classical and convolutional neural networks, which formed the basis of my networks. In addition, I read many papers on various neural network solutions and tricks, with which I could deepen my AI knowledge even further. I can say that after gaining this experience, I could confidently apply for a job developing neural networks.
+
+\section{Processing data}
+I also gained a lot of experience in data preparation and cleaning. During my thesis I drew the bounding rectangle of the heart on 3000 MRI images, and performed comprehensive analysis and cleaning on the same data.
+
+\section{Implementing neural networks}
+This semester I was lucky enough to get to know, implement and try out many neural network models. It was an excellent experience to see what results the different models achieve as individual parameters change. It was a great experience to watch results improve after a change, and to see excellent results after many iterations and countless days of training. It was amazing for me when I first saw that my neural network was learning something and nicely drawing the bounding rectangles on the recordings, sometimes even more precisely than I could. When it was more precise, although a neural network is not a living being, I was still very proud of it, and that is when I truly realized that the key to humanity's progress really lies in artificial intelligence.
+
+\section{Training on heterogeneous data}
+In my thesis I also had the opportunity to train and test my neural networks not only on homogeneous but also on heterogeneous data. Training on heterogeneous data gave me a lot of insight into the role of data in creating AI. I also got to know transfer and active learning in more depth, which my introductory neural network courses had only touched on superficially. I feel I gained a lot of useful knowledge and experience by trying my neural networks on heterogeneous data as well.
+
+\section{Next steps}
+Although I achieved nice results in my thesis, there is still work to do and room for improvement. To further improve the models' performance, it would be worth looking at the data even more closely. It would be worth drawing the bounding rectangles even more precisely and checking how this affects accuracy; I think it would improve it considerably. An interesting next step would be to check how my AIs perform on a third, independent dataset without further training. In the future it could be fruitful to try other neural network architectures or to invent new ones. Training my networks with other parameters and other regularization techniques could also bring improvements. Essentially, there are many directions in which the work laid down in my thesis can be taken further.
+
+\chapter*{Acknowledgements}
+\addcontentsline{toc}{chapter}{Acknowledgements}
+First of all, I would like to thank my supervisor, Ádám Budai, for helping me throughout and answering all my questions. I would like to thank the AUT department for letting me train my neural networks on the department's GPUs, since without them I could not have trained such deep networks, and the ones I could have trained would have trained much more slowly. I would like to thank all my family members and friends for their patience and perseverance. Thank you for always listening to whatever I was stuck on, however bored of it you were; I know you knew that this helped me a great deal.
+
+Thank you!
+
+\chapter*{A Note on the Figures}
+\addcontentsline{toc}{chapter}{A Note on the Figures}
+The figures are reproduced from the original Hungarian thesis, so some plot labels are in Hungarian. The most common terms: \textit{pontosság} = accuracy; \textit{training/dev/teszt set pontosság} = training/dev/test set accuracy; \textit{Darab} = count; \textit{Bal felső pontok} = top-left points; \textit{Jobb alsó pontok} = bottom-right points; \textit{Átlagos pixel érték} = mean pixel value; \textit{szélesség} = width; \textit{magasság} = height; \textit{db Miccai2017-es adat} = number of Miccai2017 images used.
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Bibliography}
+\bibitem{loeber} Patrick Loeber (Python Engineer): Deep learning with PyTorch -- full course. \url{https://youtu.be/c36lUUr864M}.
+\bibitem{gildenblat} Jacob Gildenblat: Overview of active learning for deep learning. \url{https://jacobgil.github.io/deeplearning/activelearning}.
+\bibitem{thimbleby} H.\ Thimbleby: Technology and the future of healthcare. \textit{Journal of Public Health Research}, 2(3), e28, December 2013. DOI: 10.4081/jphr.2013.e28.
+\bibitem{resnet} Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun: Deep residual learning for image recognition, 2015. \url{https://arxiv.org/abs/1512.03385}.
+\bibitem{datacleaning} Ki Hyun Tae, Yuji Roh, Young Hun Oh, Hyunsu Kim, Steven Euijong Whang: Data cleaning for accurate, fair, and robust models: A big data -- AI integration approach, 2019. \url{https://arxiv.org/abs/1904.10761}.
+\bibitem{batchnorm} Sergey Ioffe, Christian Szegedy: Batch normalization: Accelerating deep network training by reducing internal covariate shift, 2015. \url{https://arxiv.org/abs/1502.03167}.
+\bibitem{lehmann} Harold P.\ Lehmann, MD, PhD: The social and technical context of health informatics. \url{https://www.coursera.org/learn/the-socio-technical-health-informatics-context?specialization=health-informatics}.
+\bibitem{dyingrelu} Kenneth Leung: The dying ReLU problem, clearly explained. \url{https://towardsdatascience.com/the-dying-relu-problem-clearly-explained-42d0c54e0d24}.
+\bibitem{cnn} Andrew Ng, Kian Katanforoosh, Younes Bensouda Mourri: Convolutional neural networks. \url{https://www.coursera.org/learn/convolutional-neural-networks?specialization=deep-learning}.
+\bibitem{improving} Andrew Ng, Kian Katanforoosh, Younes Bensouda Mourri: Improving deep neural networks: Hyperparameter tuning, regularization and optimization. \url{https://www.coursera.org/learn/deep-neural-network?specialization=deep-learning}.
+\bibitem{nndl} Andrew Ng, Kian Katanforoosh, Younes Bensouda Mourri: Neural networks and deep learning. \url{https://www.coursera.org/learn/neural-networks-deep-learning?specialization=deep-learning}.
+\bibitem{survey} Pengzhen Ren, Yun Xiao, Xiaojun Chang, Po-Yao Huang, Zhihui Li, Xiaojiang Chen, Xin Wang: A survey of deep active learning, 2020. \url{https://arxiv.org/abs/2009.00236}.
+\bibitem{qbc} H.\ S.\ Seung, M.\ Opper, H.\ Sompolinsky: Query by committee, 1992.
+\bibitem{vgg} Karen Simonyan, Andrew Zisserman: Very deep convolutional networks for large-scale image recognition, 2014. \url{https://arxiv.org/abs/1409.1556}.
+\bibitem{dropout} Nitish Srivastava, Geoffrey Hinton, Alex Krizhevsky, Ilya Sutskever, Ruslan Salakhutdinov: Dropout: A simple way to prevent neural networks from overfitting, 2014. \url{https://jmlr.org/papers/v15/srivastava14a.html}.
+\bibitem{diverse} Fedor Zhdanov: Diverse mini-batch active learning, 2019. \url{https://arxiv.org/abs/1901.05954}.
+\end{thebibliography}
+
+\end{document}
